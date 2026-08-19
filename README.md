@@ -232,6 +232,6 @@ Sistem mendukung manajemen otorisasi berbasis Role:
 
 ---
 
+
 ## 📄 Lisensi
 Hak Cipta © 2026 **PT DAHANA**. Seluruh hak cipta dilindungi undang-undang. Sistem ini dikembangkan untuk kebutuhan internal pengelolaan aset teknologi informasi PT DAHANA.
-
