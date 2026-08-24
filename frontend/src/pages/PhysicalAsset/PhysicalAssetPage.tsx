@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import client from '@/api/client'
 import {
@@ -20,10 +20,8 @@ import {
   Dropdown,
   Tooltip,
   DatePicker,
-  Image,
   Divider,
   Space,
-  Spin,
 } from 'antd'
 import {
   PlusOutlined,
@@ -33,18 +31,9 @@ import {
   SearchOutlined,
   ReloadOutlined,
   MoreOutlined,
-  CameraOutlined,
-  UploadOutlined,
-  PictureOutlined,
-  CloseCircleOutlined,
 } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
-import {
-  usePhysicalItemPhoto,
-  useUploadPhysicalItemPhoto,
-  useDeletePhysicalPhoto,
-} from '@/api/usePhysicalPhotos'
 import {
   usePhysicalAssets,
   useCreatePhysicalAsset,
@@ -63,156 +52,6 @@ import AssetChangeLogTab from '@/components/AssetTabs/AssetChangeLogTab'
 
 const { Title, Text } = Typography
 const { Option } = Select
-
-/* ── Photo Section sub-component ── */
-function PhotoSection({ asset }: { asset: PhysicalAsset }) {
-  const { data: photoData, isLoading: photoLoading } = usePhysicalItemPhoto(asset.id)
-  const uploadItem = useUploadPhysicalItemPhoto()
-  const deletePhoto = useDeletePhysicalPhoto()
-
-  const itemFileRef = useRef<HTMLInputElement>(null)
-
-  const resolvedPhoto = photoData?.resolved_photo
-  const itemPhoto = photoData?.item_photo
-
-  const handleUploadItem = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
-    try {
-      await uploadItem.mutateAsync({ assetId: asset.id, file })
-      message.success('Berkas berhasil diupload')
-    } catch {
-      message.error('Gagal mengupload berkas')
-    }
-    e.target.value = ''
-  }
-
-  const handleDeletePhoto = async (photoId: number) => {
-    Modal.confirm({
-      title: 'Hapus Foto',
-      content: `Yakin ingin menghapus foto item ini?`,
-      okText: 'Hapus',
-      okType: 'danger',
-      cancelText: 'Batal',
-      onOk: async () => {
-        try {
-          await deletePhoto.mutateAsync(photoId)
-          message.success('Foto berhasil dihapus')
-        } catch {
-          message.error('Gagal menghapus foto')
-        }
-      },
-    })
-  }
-
-  const isUploading = uploadItem.isPending
-
-  return (
-    <div style={{ marginBottom: 24 }}>
-      <Divider orientation={"left" as any} style={{ marginTop: 0 }}>
-        <Space>
-          <CameraOutlined />
-          <span>Foto Fisik Aset</span>
-        </Space>
-      </Divider>
-
-      {photoLoading ? (
-        <div style={{ textAlign: 'center', padding: 32 }}>
-          <Spin tip="Memuat foto..." />
-        </div>
-      ) : (
-        <>
-          {/* Current photo display */}
-          <div style={{ textAlign: 'center', marginBottom: 16 }}>
-            {resolvedPhoto?.url ? (
-              <Image
-                src={resolvedPhoto.url}
-                alt={asset.asset_name}
-                style={{
-                  maxHeight: 250,
-                  maxWidth: '100%',
-                  objectFit: 'contain',
-                  borderRadius: 12,
-                  border: '1px solid #e8ecf1',
-                }}
-                placeholder={
-                  <div style={{
-                    width: 300, height: 200,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    background: '#f5f5f5', borderRadius: 12,
-                  }}>
-                    <Spin />
-                  </div>
-                }
-              />
-            ) : (
-              <div style={{
-                width: '100%', height: 180,
-                display: 'flex', flexDirection: 'column',
-                alignItems: 'center', justifyContent: 'center',
-                background: '#fafafa', borderRadius: 12,
-                border: '2px dashed #d9d9d9',
-                color: '#bfbfbf',
-              }}>
-                <PictureOutlined style={{ fontSize: 40, marginBottom: 8 }} />
-                <Text type="secondary">Belum ada foto</Text>
-              </div>
-            )}
-          </div>
-
-          {/* Existing photos detail */}
-          {itemPhoto && (
-            <div style={{
-              background: '#f9fafb', borderRadius: 8,
-              padding: '12px 16px', marginBottom: 16,
-              border: '1px solid #e8ecf1',
-              display: 'flex', justifyContent: 'space-between', alignItems: 'center'
-            }}>
-              <div>
-                <Text strong style={{ fontSize: 12 }}>File:</Text>{' '}
-                <Text type="secondary" style={{ fontSize: 12 }}>{itemPhoto.file_name}</Text>
-              </div>
-              <Button
-                type="text" danger size="small"
-                icon={<CloseCircleOutlined />}
-                onClick={() => handleDeletePhoto(itemPhoto.id)}
-                loading={deletePhoto.isPending}
-              >
-                Hapus
-              </Button>
-            </div>
-          )}
-
-          {/* Upload buttons */}
-          <div>
-            <input
-              ref={itemFileRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,.xls,.xlsx"
-              style={{ display: 'none' }}
-              onChange={handleUploadItem}
-            />
-            <Button
-              onClick={() => itemFileRef.current?.click()}
-              icon={<UploadOutlined />}
-              block
-              loading={uploadItem.isPending}
-              disabled={isUploading}
-            >
-              Upload Foto / File
-            </Button>
-          </div>
-
-          <div style={{ marginTop: 8, textAlign: 'center' }}>
-            <Text type="secondary" style={{ fontSize: 11 }}>
-              Format: JPG, PNG, WEBP. Maksimal 5MB.
-            </Text>
-          </div>
-        </>
-      )}
-    </div>
-  )
-}
 
 const statusColor: Record<string, string> = {
   Active: 'blue',
@@ -450,6 +289,14 @@ export default function PhysicalAssetPage() {
     {
       title: 'Asset No',
       dataIndex: 'asset_no',
+      sorter: (a, b) => {
+        const aVal = a.asset_no || ''
+        const bVal = b.asset_no || ''
+        if (!aVal && !bVal) return a.id - b.id
+        if (!aVal) return 1
+        if (!bVal) return -1
+        return aVal.localeCompare(bVal, undefined, { numeric: true, sensitivity: 'base' })
+      },
       render: (text) => text || '-',
     },
     {
@@ -565,7 +412,7 @@ export default function PhysicalAssetPage() {
         </Space>
       </div>
 
-      <Card style={{ marginBottom: 16 }}>
+      <Card size="small" style={{ marginBottom: 16, borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
         <Row gutter={[12, 12]}>
           <Col xs={24} sm={12} md={6}>
             <Input
@@ -660,7 +507,10 @@ export default function PhysicalAssetPage() {
         </Row>
       </Card>
 
-      <Card>
+      <Card
+        styles={{ body: { padding: 0 } }}
+        style={{ borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)', overflow: 'hidden' }}
+      >
         <Table
           columns={columns}
           dataSource={assets}
@@ -701,8 +551,17 @@ export default function PhysicalAssetPage() {
           initialValues={{ confidentiality: 1, integrity: 1, availability: 1, status: 'Active' }}
         >
           <Card title="Data Aset" size="small" style={{ marginBottom: 16 }}>
+            {editingAsset && (
+              <Row gutter={16}>
+                <Col span={24}>
+                  <Form.Item name="asset_no" label="Nomor Aset">
+                    <Input disabled />
+                  </Form.Item>
+                </Col>
+              </Row>
+            )}
             <Row gutter={16}>
-              <Col span={12}>
+              <Col span={24}>
                 <Form.Item
                   name="asset_name"
                   label="Nama Aset"
@@ -711,7 +570,9 @@ export default function PhysicalAssetPage() {
                   <Input placeholder="Masukkan nama aset" />
                 </Form.Item>
               </Col>
-              <Col span={12}>
+            </Row>
+            <Row gutter={16}>
+              <Col span={24}>
                 <Form.Item
                   name="sub_classification_id"
                   label="Sub-Klasifikasi"
@@ -975,16 +836,13 @@ export default function PhysicalAssetPage() {
                 key: 'data',
                 label: 'Data Aset',
                 children: (
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <PhotoSection asset={selectedAsset} />
-                    <Descriptions bordered column={2} size="small">
-                      {detailDescriptions.map((item, idx) => (
-                        <Descriptions.Item key={idx} label={item.label} span={item.label === 'Nama Aset' || item.label === 'Risk Level' ? 2 : 1}>
-                          {item.children}
-                        </Descriptions.Item>
-                      ))}
-                    </Descriptions>
-                  </div>
+                  <Descriptions bordered column={2} size="small" style={{ marginTop: 16 }}>
+                    {detailDescriptions.map((item, idx) => (
+                      <Descriptions.Item key={idx} label={item.label} span={item.label === 'Nama Aset' || item.label === 'Risk Level' ? 2 : 1}>
+                        {item.children}
+                      </Descriptions.Item>
+                    ))}
+                  </Descriptions>
                 ),
               },
               {

@@ -19,17 +19,19 @@ use App\Http\Controllers\Api\WhitelistAccountController;
 use App\Http\Controllers\Api\ServerAssetController;
 use App\Http\Controllers\Api\AssetHistoryController;
 use App\Http\Controllers\Api\VirtualMachineController;
+use App\Http\Controllers\Api\SoftwareTechStackController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:6,1');
 
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::post('/logout', [LogoutController::class, 'destroy']);
     Route::get('/user', fn (Request $request) => $request->user()->load('roles'));
 
     // Dashboard & Export Master Asset
     Route::post('/assets/import', [AssetImportController::class, 'import']);
+    Route::get('/assets/import-template', [AssetImportController::class, 'downloadTemplate']);
     Route::get('/dashboard', [DashboardController::class, 'index']);
     Route::get('/dashboard/export-all', [DashboardController::class, 'exportAll']);
     Route::get('/export-all-assets', [DashboardController::class, 'exportAll']);
@@ -127,6 +129,7 @@ Route::middleware('auth:sanctum')->group(function () {
         
         Route::get('/device-types', [NotebookAssetController::class, 'deviceTypes']);
         Route::post('/bulk-update-dates', [NotebookAssetController::class, 'bulkUpdateDates']);
+        Route::post('/sync-employees', [NotebookAssetController::class, 'syncEmployees']);
 
         // Photo management
         Route::post('/photos/device-type', [AssetPhotoController::class, 'uploadDeviceTypePhoto']);
@@ -171,6 +174,15 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/{id}/whitelist-accounts', [WhitelistAccountController::class, 'store']);
         Route::put('/{id}/whitelist-accounts/{accountId}', [WhitelistAccountController::class, 'update']);
         Route::delete('/{id}/whitelist-accounts/{accountId}', [WhitelistAccountController::class, 'destroy']);
+
+        // Tech Stacks (current state - CRUD with auto-logging)
+        Route::get('/{id}/tech-stacks', [SoftwareTechStackController::class, 'index']);
+        Route::post('/{id}/tech-stacks', [SoftwareTechStackController::class, 'store']);
+        Route::put('/{id}/tech-stacks/{techId}', [SoftwareTechStackController::class, 'update']);
+        Route::delete('/{id}/tech-stacks/{techId}', [SoftwareTechStackController::class, 'destroy']);
+
+        // Tech Stack Logs (immutable - read only)
+        Route::get('/{id}/tech-stack-logs', [SoftwareTechStackController::class, 'logs']);
     });
 
     // Master Data
@@ -198,18 +210,6 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // User Management (Admin IT only)
     Route::middleware('role:Admin IT')->prefix('users')->group(function () {
-        Route::post('/login', [AuthController::class, 'login']);
-        Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
-        Route::get('/me', [AuthController::class, 'me'])->middleware('auth:sanctum');
-
-        Route::get('/test-import', function() {
-            try {
-                \Maatwebsite\Excel\Facades\Excel::import(new \App\Imports\AssetsImport(), '/var/www/test_import.xlsx');
-                return "Import successful";
-            } catch (\Throwable $e) {
-                return "Import failed: " . $e->getMessage() . "\n" . $e->getTraceAsString();
-            }
-        });
         Route::get('/', [UserController::class, 'index']);
         Route::post('/', [UserController::class, 'store']);
         Route::put('/{id}', [UserController::class, 'update']);
@@ -224,8 +224,15 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::put('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
     Route::put('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
-    Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
-
-    // HRIS Employees Integration
-    Route::get('/employees', [App\Http\Controllers\Api\EmployeeController::class, 'index']);
+    Route::middleware('role:Admin IT')->delete('/notifications/bulk-delete', [NotificationController::class, 'bulkDestroy']);
+    Route::middleware('role:Admin IT')->delete('/notifications/clean', [NotificationController::class, 'cleanup']);
+    Route::middleware('role:Admin IT')->delete('/notifications/{id}', [NotificationController::class, 'destroy']);
+    // Employees & Accounts Master Data
+    Route::prefix('employees')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Api\EmployeeController::class, 'index']);
+        Route::post('/', [\App\Http\Controllers\Api\EmployeeController::class, 'store']);
+        Route::get('/{id}', [\App\Http\Controllers\Api\EmployeeController::class, 'show']);
+        Route::put('/{id}', [\App\Http\Controllers\Api\EmployeeController::class, 'update']);
+        Route::delete('/{id}', [\App\Http\Controllers\Api\EmployeeController::class, 'destroy']);
+    });
 });

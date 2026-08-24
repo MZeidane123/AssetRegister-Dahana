@@ -61,7 +61,6 @@ class SoftwareAppAssetExport implements FromQuery, WithHeadings, WithMapping, Wi
             'Confidentiality',
             'Integrity',
             'Availability',
-            'Nilai Capex (IDR)',
             'Update Terakhir',
             'Tanggal Registrasi'
         ];
@@ -82,7 +81,6 @@ class SoftwareAppAssetExport implements FromQuery, WithHeadings, WithMapping, Wi
             $asset->confidentiality ?? 1,
             $asset->integrity ?? 1,
             $asset->availability ?? 1,
-            $asset->value ? (float)$asset->value : 0,
             $asset->last_update ? $asset->last_update->format('Y-m-d') : '-',
             $asset->created_at ? $asset->created_at->format('Y-m-d') : '-',
         ];
@@ -94,7 +92,7 @@ class SoftwareAppAssetExport implements FromQuery, WithHeadings, WithMapping, Wi
             AfterSheet::class => function(AfterSheet $event) {
                 $sheet = $event->sheet->getDelegate();
                 $totalRows = $this->query->count();
-                $lastColumn = 'O';
+                $lastColumn = 'N';
 
                 ExcelStyleHelper::applyHeaderBanner(
                     $sheet,

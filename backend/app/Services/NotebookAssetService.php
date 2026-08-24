@@ -13,15 +13,15 @@ class NotebookAssetService
 {
     public function buildQuery(array $filters = []): Builder
     {
-        $query = NotebookAsset::with(['vendor', 'userHistories']);
+        $query = NotebookAsset::with(['vendor', 'userHistories', 'photos']);
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
-                $q->where('device_type', 'like', "%{$search}%")
-                  ->orWhere('serial_number', 'like', "%{$search}%")
-                  ->orWhere('asset_no', 'like', "%{$search}%")
-                  ->orWhere('user_name', 'like', "%{$search}%");
+                $q->where('device_type', 'ilike', "%{$search}%")
+                  ->orWhere('serial_number', 'ilike', "%{$search}%")
+                  ->orWhere('asset_no', 'ilike', "%{$search}%")
+                  ->orWhere('user_name', 'ilike', "%{$search}%");
             });
         }
 
@@ -33,12 +33,27 @@ class NotebookAssetService
             $query->where('vendor_id', $filters['vendor_id']);
         }
 
+        if (!empty($filters['user_name'])) {
+            $userName = $filters['user_name'];
+            $query->where('user_name', 'ilike', "%{$userName}%");
+        }
+
+        if (!empty($filters['sort_by'])) {
+            $sortBy = $filters['sort_by'];
+            $sortDir = strtolower($filters['sort_dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+            if (in_array($sortBy, ['contract_end_date', 'activation_date', 'asset_no', 'device_type', 'user_name', 'status', 'created_at', 'id'])) {
+                $query->orderBy($sortBy, $sortDir);
+            }
+        }
+
         return $query;
     }
 
     public function createNotebook(array $validated): NotebookAsset
     {
-        $validated['asset_no'] = LabelGeneratorService::generateAssetNo('notebook');
+        if (empty($validated['asset_no'])) {
+            $validated['asset_no'] = LabelGeneratorService::generateAssetNo('notebook');
+        }
 
         $assignedUser = $validated['user_name'] ?? null;
         $hasActualUser = !empty($assignedUser) && strtolower($assignedUser) !== 'gudang sti';
@@ -98,13 +113,9 @@ class NotebookAssetService
         }
 
         $asset->fill($validated);
-        $contractDateChanged = $asset->isDirty('contract_end_date') || $asset->isDirty('contract_start_date');
         $asset->save();
 
         Cache::forget('dashboard_stats_data');
-        if ($contractDateChanged) {
-            \App\Jobs\CheckNotebookContractJob::dispatch();
-        }
 
         return $asset->load(['vendor', 'userHistories']);
     }
@@ -162,10 +173,6 @@ class NotebookAssetService
         }
 
         $affected = NotebookAsset::where('device_type', $deviceType)->update($updateData);
-
-        if (array_key_exists('contract_end_date', $updateData) || array_key_exists('activation_date', $updateData)) {
-            \App\Jobs\CheckNotebookContractJob::dispatch();
-        }
 
         return $affected;
     }
@@ -258,6 +265,47 @@ class NotebookAssetService
         return [
             'pdf'      => $pdf,
             'filename' => $filename,
+        ];
+    }
+
+    public function syncEmployeesWithNotebooks(): array
+    {
+        $notebooks = NotebookAsset::whereNotNull('user_name')
+            ->where('user_name', '!=', '')
+            ->get();
+
+        $updatedCount = 0;
+        foreach ($notebooks as $notebook) {
+            $rawName = trim($notebook->user_name);
+            if (empty($rawName) || strtolower($rawName) === 'gudang sti' || $rawName === '-') {
+                continue;
+            }
+
+            // Resolve official email from Klola HRIS Master API data
+            $email = \App\Services\EmployeeResolverService::resolveEmail($rawName);
+
+            if (!empty($email) && $notebook->license_email !== $email) {
+                $notebook->license_email = $email;
+                if ($notebook->status === 'In Stock') {
+                    $notebook->status = 'Active';
+                }
+                $notebook->save();
+                $updatedCount++;
+            } elseif (empty($email) && !empty($notebook->license_email)) {
+                // Clear out fake email if not matched in real API
+                $notebook->license_email = null;
+                $notebook->save();
+            }
+
+            \App\Services\EmployeeResolverService::syncWhitelistForNotebook($notebook);
+        }
+
+        Cache::forget('dashboard_stats_data');
+
+        return [
+            'total_notebooks' => $notebooks->count(),
+            'updated_count' => $updatedCount,
+            'message' => "Sinkronisasi selesai! {$updatedCount} data pemegang aset notebook berhasil dihubungkan dengan email resmi Klola HRIS API.",
         ];
     }
 }

@@ -15,9 +15,9 @@ class AssetRegisterService
 
         if ($type === 'all' || $type === 'physical') {
             $physical = PhysicalAsset::with(['subClassification', 'brand', 'location'])
-                ->when($search, fn($q) => $q->where('asset_name', 'like', "%{$search}%")
-                    ->orWhere('asset_no', 'like', "%{$search}%")
-                    ->orWhere('serial_number', 'like', "%{$search}%"))
+                ->when($search, fn($q) => $q->where('asset_name', 'ilike', "%{$search}%")
+                    ->orWhere('asset_no', 'ilike', "%{$search}%")
+                    ->orWhere('serial_number', 'ilike', "%{$search}%"))
                 ->latest()->take(50)->get()
                 ->map(function ($item) {
                     $isServer = $item->subClassification && stripos($item->subClassification->name, 'Server') !== false;
@@ -40,15 +40,16 @@ class AssetRegisterService
 
         if ($type === 'all' || $type === 'license') {
             $license = LicenseAsset::with(['vendor'])
-                ->when($search, fn($q) => $q->where('software_name', 'like', "%{$search}%")
-                    ->orWhere('license_number', 'like', "%{$search}%"))
+                ->when($search, fn($q) => $q->where('software_name', 'ilike', "%{$search}%")
+                    ->orWhere('asset_no', 'ilike', "%{$search}%")
+                    ->orWhere('license_number', 'ilike', "%{$search}%"))
                 ->latest()->take(50)->get()
                 ->map(fn($item) => [
                     'type'           => 'Lisensi',
                     'id'             => $item->id,
                     'name'           => $item->software_name,
-                    'code'           => $item->license_number,
-                    'serial'         => null,
+                    'code'           => $item->asset_no,
+                    'serial'         => $item->license_number,
                     'classification' => $item->license_type,
                     'brand'          => $item->vendor?->name,
                     'location'       => $item->location,
@@ -61,10 +62,10 @@ class AssetRegisterService
 
         if ($type === 'all' || $type === 'notebook') {
             $notebook = NotebookAsset::with(['vendor'])
-                ->when($search, fn($q) => $q->where('device_type', 'like', "%{$search}%")
-                    ->orWhere('asset_no', 'like', "%{$search}%")
-                    ->orWhere('serial_number', 'like', "%{$search}%")
-                    ->orWhere('user_name', 'like', "%{$search}%"))
+                ->when($search, fn($q) => $q->where('device_type', 'ilike', "%{$search}%")
+                    ->orWhere('asset_no', 'ilike', "%{$search}%")
+                    ->orWhere('serial_number', 'ilike', "%{$search}%")
+                    ->orWhere('user_name', 'ilike', "%{$search}%"))
                 ->latest()->take(50)->get()
                 ->map(fn($item) => [
                     'type'           => 'Notebook',
@@ -84,9 +85,9 @@ class AssetRegisterService
 
         if ($type === 'all' || $type === 'software') {
             $software = SoftwareAppAsset::with(['subClassification', 'location'])
-                ->when($search, fn($q) => $q->where('asset_name', 'like', "%{$search}%")
-                    ->orWhere('asset_no', 'like', "%{$search}%")
-                    ->orWhere('ip_address', 'like', "%{$search}%"))
+                ->when($search, fn($q) => $q->where('asset_name', 'ilike', "%{$search}%")
+                    ->orWhere('asset_no', 'ilike', "%{$search}%")
+                    ->orWhere('ip_address', 'ilike', "%{$search}%"))
                 ->latest()->take(50)->get()
                 ->map(fn($item) => [
                     'type'           => 'Software',

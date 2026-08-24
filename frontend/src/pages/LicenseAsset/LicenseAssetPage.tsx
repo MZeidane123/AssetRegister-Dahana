@@ -213,6 +213,19 @@ export default function LicenseAssetPage() {
       render: (text) => <strong>{text}</strong>,
     },
     {
+      title: 'Nomor Aset',
+      dataIndex: 'asset_no',
+      sorter: (a, b) => {
+        const aVal = a.asset_no || ''
+        const bVal = b.asset_no || ''
+        if (!aVal && !bVal) return a.id - b.id
+        if (!aVal) return 1
+        if (!bVal) return -1
+        return aVal.localeCompare(bVal, undefined, { numeric: true, sensitivity: 'base' })
+      },
+      render: (text) => text || '-',
+    },
+    {
       title: 'Jenis Lisensi',
       dataIndex: 'license_type',
       render: (text) => text ? <Tag>{text}</Tag> : '-',
@@ -254,6 +267,48 @@ export default function LicenseAssetPage() {
       render: (text) => text || '-',
     },
     {
+      title: 'Tgl Mulai',
+      dataIndex: 'start_date',
+      key: 'start_date',
+      width: 120,
+      render: (date: string | null) => (date ? dayjs(date).format('DD MMM YYYY') : '-'),
+    },
+    {
+      title: 'Tgl Berakhir',
+      dataIndex: 'end_date',
+      key: 'end_date',
+      width: 135,
+      sorter: (a, b) => {
+        if (!a.end_date) return 1
+        if (!b.end_date) return -1
+        return dayjs(a.end_date).unix() - dayjs(b.end_date).unix()
+      },
+      render: (date: string | null) => {
+        if (!date) return '-'
+        const end = dayjs(date)
+        const isExpired = end.isBefore(dayjs(), 'day')
+        const isExpiringSoon = !isExpired && end.diff(dayjs(), 'day') <= 90
+
+        return (
+          <div>
+            <span style={{ fontWeight: isExpired || isExpiringSoon ? 600 : 400 }}>
+              {end.format('DD MMM YYYY')}
+            </span>
+            {isExpired && (
+              <div>
+                <Tag color="red" style={{ fontSize: 10, marginTop: 2 }}>Expired</Tag>
+              </div>
+            )}
+            {isExpiringSoon && (
+              <div>
+                <Tag color="orange" style={{ fontSize: 10, marginTop: 2 }}>Segera Habis</Tag>
+              </div>
+            )}
+          </div>
+        )
+      },
+    },
+    {
       title: 'Status',
       dataIndex: 'status',
       align: 'center',
@@ -292,9 +347,10 @@ export default function LicenseAssetPage() {
     },
   ]
 
-  const detailDescriptions = selectedAsset
+  const detailDescriptions: { label: string; children: React.ReactNode; span?: number }[] = selectedAsset
     ? [
-        { label: 'Nama Software', children: selectedAsset.software_name, span: 2 },
+        { label: 'Nomor Aset', children: selectedAsset.asset_no || '-' },
+        { label: 'Nama Software', children: selectedAsset.software_name },
         { label: 'Jenis Lisensi', children: selectedAsset.license_type || '-' },
         { label: 'Vendor', children: selectedAsset.vendor?.name || '-' },
         { label: 'Nomor Lisensi', children: selectedAsset.license_number || '-' },
@@ -344,7 +400,7 @@ export default function LicenseAssetPage() {
         </Space>
       </div>
 
-      <Card style={{ marginBottom: 16 }}>
+      <Card size="small" style={{ marginBottom: 16, borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
         <Row gutter={[12, 12]}>
           <Col xs={24} sm={12} md={8}>
             <Input
@@ -398,7 +454,10 @@ export default function LicenseAssetPage() {
         </Row>
       </Card>
 
-      <Card>
+      <Card
+        styles={{ body: { padding: 0 } }}
+        style={{ borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)', overflow: 'hidden' }}
+      >
         <Table
           columns={columns}
           dataSource={assets}
@@ -438,6 +497,15 @@ export default function LicenseAssetPage() {
           layout="vertical"
           initialValues={{ status: 'Active', seat_count: 1 }}
         >
+          {editingAsset && (
+            <Row gutter={16}>
+              <Col span={24}>
+                <Form.Item name="asset_no" label="Nomor Aset">
+                  <Input disabled />
+                </Form.Item>
+              </Col>
+            </Row>
+          )}
           <Row gutter={16}>
             <Col span={12}>
               <Form.Item
@@ -459,8 +527,6 @@ export default function LicenseAssetPage() {
                 </Select>
               </Form.Item>
             </Col>
-          </Row>
-          <Row gutter={16}>
             <Col span={12}>
               <Form.Item
                 name="vendor_id"
@@ -478,9 +544,11 @@ export default function LicenseAssetPage() {
                 />
               </Form.Item>
             </Col>
-            <Col span={12}>
-              <Form.Item name="license_number" label="Nomor Lisensi">
-                <Input placeholder="Masukkan nomor lisensi" />
+          </Row>
+          <Row gutter={16}>
+            <Col span={24}>
+              <Form.Item name="license_number" label="Nomor / Key Lisensi (Product Key)">
+                <Input placeholder="Contoh: DMNP8-PCYCK-FHJ2-V8MDD-CBCQT (opsional)" />
               </Form.Item>
             </Col>
           </Row>

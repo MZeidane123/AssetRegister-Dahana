@@ -59,6 +59,12 @@ class NotebookAsset extends Model
      */
     public function getPhotoUrlAttribute(): ?string
     {
+        if ($this->relationLoaded('photos')) {
+            $itemPhoto = $this->photos->sortByDesc('created_at')->first();
+            if ($itemPhoto) {
+                return $itemPhoto->url;
+            }
+        }
         $photo = AssetPhoto::resolveForNotebook($this->id, $this->device_type);
         return $photo?->url;
     }

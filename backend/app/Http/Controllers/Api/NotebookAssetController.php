@@ -103,4 +103,13 @@ class NotebookAssetController extends Controller
             'affected' => $affected,
         ]);
     }
+
+    public function syncEmployees(): JsonResponse
+    {
+        $result = $this->notebookService->syncEmployeesWithNotebooks();
+        return response()->json([
+            'status' => 'success',
+            ...$result,
+        ]);
+    }
 }

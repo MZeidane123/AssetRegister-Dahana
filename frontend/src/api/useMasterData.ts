@@ -10,6 +10,7 @@ export function useSubClassifications(category?: string) {
       const { data } = await client.get('/master-data/sub-classifications', params)
       return data
     },
+    staleTime: 5 * 60 * 1000,
   })
 }
 
@@ -53,6 +54,7 @@ export function useBrands() {
       const { data } = await client.get('/master-data/brands')
       return data
     },
+    staleTime: 5 * 60 * 1000,
   })
 }
 
@@ -96,6 +98,7 @@ export function useLocations() {
       const { data } = await client.get('/master-data/locations')
       return data
     },
+    staleTime: 5 * 60 * 1000,
   })
 }
 
@@ -139,6 +142,7 @@ export function useVendors() {
       const { data } = await client.get('/master-data/vendors')
       return data
     },
+    staleTime: 5 * 60 * 1000,
   })
 }
 

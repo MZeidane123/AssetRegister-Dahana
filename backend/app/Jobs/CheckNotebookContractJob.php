@@ -81,20 +81,16 @@ class CheckNotebookContractJob implements ShouldQueue
                     // 1. Belum pernah dikirim sama sekali
                     $shouldSend = true;
                 } else {
-                    $lastEndDate = $lastNotification->data['contract_end_date'] ?? null;
                     $daysSinceLast = (int) Carbon::parse($lastNotification->created_at)->diffInDays(Carbon::now());
 
-                    if ($lastEndDate !== $notebook->contract_end_date) {
-                        // 2. Tanggal kontrak baru saja diedit oleh admin
-                        $shouldSend = true;
-                    } elseif ($daysLeft <= 3 && $daysSinceLast >= 1) {
-                        // 3. Masa kritis (H-3 s/d H-0), ingatkan setiap hari
+                    if ($daysLeft <= 3 && $daysSinceLast >= 1) {
+                        // 2. Masa kritis (H-3 s/d H-0), ingatkan setiap hari
                         $shouldSend = true;
                     } elseif ($daysLeft <= 7 && $daysSinceLast >= 3) {
-                        // 4. Menjelang habis (H-7 s/d H-4), ingatkan 3 hari sekali
+                        // 3. Menjelang habis (H-7 s/d H-4), ingatkan 3 hari sekali
                         $shouldSend = true;
                     } elseif ($daysSinceLast >= 7) {
-                        // 5. Jangka panjang (> 7 hari atau sudah kedaluwarsa), ingatkan berkala seminggu sekali
+                        // 4. Jangka panjang (> 7 hari atau sudah kedaluwarsa), ingatkan berkala seminggu sekali
                         $shouldSend = true;
                     }
                 }

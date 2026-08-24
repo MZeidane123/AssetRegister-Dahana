@@ -19,6 +19,8 @@ import {
   Typography,
   Space,
   Divider,
+  Card,
+  AutoComplete,
 } from 'antd'
 import {
   PlusOutlined,
@@ -283,66 +285,69 @@ export default function ServerAssetPage() {
   ]
 
   return (
-    <div style={{ padding: 24, background: '#fff', borderRadius: 8, minHeight: 'calc(100vh - 112px)' }}>
-      <Row justify="space-between" align="middle" style={{ marginBottom: 24 }}>
-        <Col>
-          <Title level={4} style={{ margin: 0 }}>Aset Server</Title>
-          <Text type="secondary">Kelola daftar Server fisik dan Virtual Machine</Text>
-        </Col>
-        <Col>
-          <Space>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => openModal()}>
-              Tambah Aset
-            </Button>
-          </Space>
-        </Col>
-      </Row>
-
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-        <Col xs={24} md={8}>
-          <Input.Search
-            placeholder="Cari SN, Hostname, atau IP..."
-            prefix={<SearchOutlined />}
-            allowClear
-            onSearch={handleSearch}
-            onChange={(e) => {
-              if (!e.target.value) handleSearch('')
-            }}
-          />
-        </Col>
-        <Col xs={24} md={4}>
-          <Select
-            style={{ width: '100%' }}
-            placeholder="Filter Status"
-            allowClear
-            onChange={setStatusFilter}
-            options={[
-              { label: 'Active', value: 'Active' },
-              { label: 'Inactive', value: 'Inactive' },
-              { label: 'Maintenance', value: 'Maintenance' },
-            ]}
-          />
-        </Col>
-        <Col xs={24} md={4}>
-          <Button icon={<ReloadOutlined />} onClick={() => { setSearch(''); setStatusFilter(''); setPage(1) }}>
-            Reset
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <div>
+          <Title level={4} style={{ margin: 0 }}>Aset Server & Jaringan</Title>
+          <Text type="secondary" style={{ fontSize: 13 }}>Kelola daftar Server fisik, Virtual Machine, dan perangkat jaringan</Text>
+        </div>
+        <Space>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => openModal()}>
+            Tambah Aset
           </Button>
-        </Col>
-      </Row>
+        </Space>
+      </div>
 
-      <Table
-        columns={columns}
-        dataSource={data?.data}
-        rowKey="id"
-        loading={isLoading}
-        pagination={{
-          current: page,
-          total: data?.total || 0,
-          pageSize: 10,
-          onChange: (p) => setPage(p),
-        }}
-        scroll={{ x: 'max-content' }}
-      />
+      <Card size="small" style={{ marginBottom: 16, borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
+        <Row gutter={[12, 12]}>
+          <Col xs={24} md={8}>
+            <Input
+              placeholder="Cari SN, Hostname, atau IP..."
+              prefix={<SearchOutlined />}
+              allowClear
+              value={search}
+              onChange={(e) => handleSearch(e.target.value)}
+            />
+          </Col>
+          <Col xs={24} md={4}>
+            <Select
+              style={{ width: '100%' }}
+              placeholder="Filter Status"
+              allowClear
+              onChange={setStatusFilter}
+              options={[
+                { label: 'Active', value: 'Active' },
+                { label: 'Inactive', value: 'Inactive' },
+                { label: 'Maintenance', value: 'Maintenance' },
+              ]}
+            />
+          </Col>
+          <Col xs={24} md={4}>
+            <Button icon={<ReloadOutlined />} onClick={() => { setSearch(''); setStatusFilter(''); setPage(1) }}>
+              Reset
+            </Button>
+          </Col>
+        </Row>
+      </Card>
+
+      <Card
+        styles={{ body: { padding: 0 } }}
+        style={{ borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)', overflow: 'hidden' }}
+      >
+        <Table
+          columns={columns}
+          dataSource={data?.data}
+          rowKey="id"
+          loading={isLoading}
+          pagination={{
+            current: page,
+            total: data?.total || 0,
+            pageSize: 10,
+            onChange: (p) => setPage(p),
+          }}
+          scroll={{ x: 'max-content' }}
+        />
+      </Card>
 
       {/* MODAL FORM */}
       <Modal
@@ -355,31 +360,47 @@ export default function ServerAssetPage() {
       >
         <Form form={form} layout="vertical">
 
+          {editingId && (
+            <Row gutter={16}>
+              <Col span={24}>
+                <Form.Item name="asset_no" label="Nomor Aset">
+                  <Input disabled />
+                </Form.Item>
+              </Col>
+            </Row>
+          )}
           <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item name="hostname" label="Hostname" rules={[{ required: true }]}>
+            <Col span={24}>
+              <Form.Item name="hostname" label="Hostname" rules={[{ required: true, message: 'Hostname wajib diisi' }]}>
                 <Input placeholder="Contoh: SRV-APP-01" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item name="management_ip" label="Management IP Address">
-                <Input placeholder="Contoh: 192.168.1.10" />
               </Form.Item>
             </Col>
           </Row>
 
           <Row gutter={16}>
-            <Col span={8}>
+            <Col span={12}>
+              <Form.Item name="management_ip" label="Management IP Address">
+                <Input placeholder="Contoh: 192.168.1.10" />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
               <Form.Item name="ip_public" label="IP Public">
-                <Input />
+                <Input placeholder="Contoh: 103.10.x.x" />
               </Form.Item>
             </Col>
-            <Col span={8}>
-              <Form.Item name="port" label="Port">
-                <Input />
+          </Row>
+
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item
+                name="port"
+                label="Port Server"
+                tooltip="Gunakan tanda koma untuk memisahkan beberapa port (contoh: 80, 443, 8080)"
+              >
+                <Input placeholder="Contoh: 80, 443, 8080, 22" />
               </Form.Item>
             </Col>
-            <Col span={8}>
+            <Col span={12}>
               <Form.Item name="ip_dist" label="IP Dist / Subnet">
                 <Input placeholder="Contoh: 192.168.20.0/24" />
               </Form.Item>
@@ -453,29 +474,29 @@ export default function ServerAssetPage() {
           <Row gutter={16}>
             <Col span={8}>
               <Form.Item name="status_backup_config" label="Backup Config">
-                <Select options={[
-                  { label: 'Done', value: 'Done' },
-                  { label: 'N/A', value: 'N/A' },
-                  { label: 'Pending', value: 'Pending' },
-                ]} />
+                <AutoComplete options={[
+                  { value: 'Done' },
+                  { value: 'N/A' },
+                  { value: 'Pending' },
+                ]} placeholder="Pilih atau ketik status..." />
               </Form.Item>
             </Col>
             <Col span={8}>
               <Form.Item name="status_banner" label="Banner">
-                <Select options={[
-                  { label: 'Done', value: 'Done' },
-                  { label: 'N/A', value: 'N/A' },
-                  { label: 'Pending', value: 'Pending' },
-                ]} />
+                <AutoComplete options={[
+                  { value: 'Done' },
+                  { value: 'N/A' },
+                  { value: 'Pending' },
+                ]} placeholder="Pilih atau ketik status..." />
               </Form.Item>
             </Col>
             <Col span={8}>
               <Form.Item name="status_ssh_telnet" label="SSH & Telnet">
-                <Select options={[
-                  { label: 'Done', value: 'Done' },
-                  { label: 'N/A', value: 'N/A' },
-                  { label: 'Pending', value: 'Pending' },
-                ]} />
+                <AutoComplete options={[
+                  { value: 'Done' },
+                  { value: 'N/A' },
+                  { value: 'Pending' },
+                ]} placeholder="Pilih atau ketik status..." />
               </Form.Item>
             </Col>
           </Row>

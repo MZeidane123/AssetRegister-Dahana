@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { Form, Input, Button, Typography, Alert } from 'antd'
-import { UserOutlined, LockOutlined, SafetyOutlined } from '@ant-design/icons'
+import { UserOutlined, LockOutlined } from '@ant-design/icons'
 import { useLogin } from '@/api/useAuth'
 
 const { Text } = Typography
@@ -210,11 +210,9 @@ export default function LoginPage() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 6,
         }}>
-          <SafetyOutlined style={{ color: '#94a3b8', fontSize: 13 }} />
           <Text style={{ color: '#64748b', fontSize: 12, fontWeight: 500 }}>
-            Akses terbatas untuk personel yang berwenang
+            @2026 PT DAHANA - Sistem Informasi Manajemen Aset IT
           </Text>
         </div>
       </div>

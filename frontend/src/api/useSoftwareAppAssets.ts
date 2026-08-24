@@ -72,3 +72,71 @@ export function useDeleteSoftwareAppAsset() {
     },
   })
 }
+
+
+// ─── Tech Stacks (current state) ────────────────────────────────────────────
+
+export function useTechStacks(softwareId: number) {
+  return useQuery({
+    queryKey: ['software-tech-stacks', softwareId],
+    queryFn: async () => {
+      const { data } = await client.get(`/software-app-assets/${softwareId}/tech-stacks`)
+      return data as import('@/types').SoftwareTechStack[]
+    },
+    enabled: !!softwareId,
+  })
+}
+
+export function useCreateTechStack() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ softwareId, ...payload }: { softwareId: number } & Omit<import('@/types').SoftwareTechStack, 'id' | 'software_app_asset_id' | 'created_at' | 'updated_at'>) => {
+      const { data } = await client.post(`/software-app-assets/${softwareId}/tech-stacks`, payload)
+      return data
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['software-tech-stacks', variables.softwareId] })
+      queryClient.invalidateQueries({ queryKey: ['software-tech-stack-logs', variables.softwareId] })
+    },
+  })
+}
+
+export function useUpdateTechStack() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ softwareId, techId, ...payload }: { softwareId: number; techId: number } & Partial<import('@/types').SoftwareTechStack>) => {
+      const { data } = await client.put(`/software-app-assets/${softwareId}/tech-stacks/${techId}`, payload)
+      return data
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['software-tech-stacks', variables.softwareId] })
+      queryClient.invalidateQueries({ queryKey: ['software-tech-stack-logs', variables.softwareId] })
+    },
+  })
+}
+
+export function useDeleteTechStack() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ softwareId, techId }: { softwareId: number; techId: number }) => {
+      await client.delete(`/software-app-assets/${softwareId}/tech-stacks/${techId}`)
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['software-tech-stacks', variables.softwareId] })
+      queryClient.invalidateQueries({ queryKey: ['software-tech-stack-logs', variables.softwareId] })
+    },
+  })
+}
+
+// ─── Tech Stack Logs (immutable - read only) ─────────────────────────────────
+
+export function useTechStackLogs(softwareId: number) {
+  return useQuery({
+    queryKey: ['software-tech-stack-logs', softwareId],
+    queryFn: async () => {
+      const { data } = await client.get(`/software-app-assets/${softwareId}/tech-stack-logs`)
+      return data as import('@/types').TechStackLog[]
+    },
+    enabled: !!softwareId,
+  })
+}

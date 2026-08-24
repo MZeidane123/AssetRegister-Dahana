@@ -33,10 +33,10 @@ class ServerAssetService
         if (!empty($filters['search'])) {
             $s = $filters['search'];
             $query->where(function ($q) use ($s) {
-                $q->where('hostname', 'like', "%{$s}%")
-                  ->orWhere('asset_name', 'like', "%{$s}%")
-                  ->orWhere('management_ip', 'like', "%{$s}%")
-                  ->orWhere('serial_number', 'like', "%{$s}%");
+                $q->where('hostname', 'ilike', "%{$s}%")
+                  ->orWhere('asset_name', 'ilike', "%{$s}%")
+                  ->orWhere('management_ip', 'ilike', "%{$s}%")
+                  ->orWhere('serial_number', 'ilike', "%{$s}%");
             });
         }
 

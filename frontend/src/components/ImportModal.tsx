@@ -1,11 +1,9 @@
 import { useState } from 'react'
-import { Modal, Upload, Button, message, Typography, Space } from 'antd'
+import { Modal, Upload, Button, message, Space } from 'antd'
 import { UploadOutlined, FileExcelOutlined } from '@ant-design/icons'
 import type { UploadFile } from 'antd/es/upload/interface'
 import client from '@/api/client'
 import { useQueryClient } from '@tanstack/react-query'
-
-const { Text } = Typography
 
 interface ImportModalProps {
   visible: boolean
@@ -33,10 +31,9 @@ export default function ImportModal({ visible, onClose }: ImportModalProps) {
           'Content-Type': 'multipart/form-data',
         },
       })
-      message.success('Data aset berhasil di-import dari Excel!')
+      message.success('Data aset berhasil di-import ke dalam sistem!')
       queryClient.invalidateQueries({ queryKey: ['asset-register'] })
       queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-      // Invalidate specific asset queries if they exist
       queryClient.invalidateQueries({ queryKey: ['physical-assets'] })
       queryClient.invalidateQueries({ queryKey: ['license-assets'] })
       queryClient.invalidateQueries({ queryKey: ['notebook-assets'] })
@@ -60,7 +57,7 @@ export default function ImportModal({ visible, onClose }: ImportModalProps) {
         file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
         file.name.endsWith('.xlsx') ||
         file.name.endsWith('.xls')
-      
+
       if (!isExcel) {
         message.error('Hanya diperbolehkan mengupload file Excel (.xlsx atau .xls)!')
         return Upload.LIST_IGNORE
@@ -73,9 +70,15 @@ export default function ImportModal({ visible, onClose }: ImportModalProps) {
 
   return (
     <Modal
-      title="Import Aset dari Excel"
+      title={
+        <Space>
+          <FileExcelOutlined style={{ color: '#52c41a', fontSize: 18 }} />
+          <span>Import Data Aset (Excel Bulk Import)</span>
+        </Space>
+      }
       open={visible}
       onCancel={onClose}
+      width={600}
       footer={[
         <Button key="back" onClick={onClose} disabled={importing}>
           Batal
@@ -88,17 +91,24 @@ export default function ImportModal({ visible, onClose }: ImportModalProps) {
           onClick={handleUpload}
           disabled={fileList.length === 0}
         >
-          Mulai Import
+          {importing ? 'Sedang Memproses...' : 'Mulai Import Data'}
         </Button>,
       ]}
     >
-      <Space direction="vertical" style={{ width: '100%', padding: '16px 0' }} size="middle">
-        <Text>
-          Pilih file Excel Register Aset (misalnya <code>IT Asset Register_Rev 2 Fix.xlsx</code>) untuk melakukan import data ke dalam sistem.
-        </Text>
-        <Upload {...props} maxCount={1}>
-          <Button icon={<FileExcelOutlined />}>Pilih File Excel</Button>
-        </Upload>
+      <Space direction="vertical" style={{ width: '100%', padding: '12px 0' }} size="middle">
+        <div>
+          <Upload.Dragger {...props} maxCount={1} style={{ padding: 24 }}>
+            <p className="ant-upload-drag-icon" style={{ marginBottom: 8 }}>
+              <FileExcelOutlined style={{ fontSize: 42, color: '#52c41a' }} />
+            </p>
+            <p className="ant-upload-text" style={{ fontSize: 15, fontWeight: 500, margin: 0 }}>
+              Klik atau geser file Excel ke area ini
+            </p>
+            <p className="ant-upload-hint" style={{ fontSize: 12, color: '#8c8c8c', marginTop: 4 }}>
+              Mendukung format .xlsx dan .xls
+            </p>
+          </Upload.Dragger>
+        </div>
       </Space>
     </Modal>
   )

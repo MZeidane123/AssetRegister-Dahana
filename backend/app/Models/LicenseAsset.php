@@ -14,6 +14,7 @@ class LicenseAsset extends Model
     use SoftDeletes, LogsActivity;
 
     protected $fillable = [
+        'asset_no',
         'software_name',
         'license_type',
         'vendor_id',

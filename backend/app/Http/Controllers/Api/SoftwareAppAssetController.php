@@ -56,4 +56,34 @@ class SoftwareAppAssetController extends Controller
         $this->softwareService->deleteSoftware($id);
         return response()->json(['message' => 'Software/App asset deleted']);
     }
+
+    public function techStackLogs(int $id): JsonResponse
+    {
+        $logs = $this->softwareService->getTechStackLogs($id);
+        return response()->json($logs);
+    }
+
+    public function storeTechStackLog(Request $request, int $id): JsonResponse
+    {
+        $validated = $request->validate([
+            'version_tag' => 'nullable|string|max:100',
+            'category_type' => 'nullable|string|max:100',
+            'description' => 'required|string',
+            'changed_by' => 'nullable|string|max:150',
+            'change_date' => 'nullable|date',
+        ]);
+
+        if (empty($validated['changed_by']) && $request->user()) {
+            $validated['changed_by'] = $request->user()->name;
+        }
+
+        $log = $this->softwareService->storeTechStackLog($id, $validated);
+        return response()->json($log, 201);
+    }
+
+    public function destroyTechStackLog(int $id, int $logId): JsonResponse
+    {
+        $this->softwareService->deleteTechStackLog($logId);
+        return response()->json(['message' => 'Tech stack log deleted']);
+    }
 }

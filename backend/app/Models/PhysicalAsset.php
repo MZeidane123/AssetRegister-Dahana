@@ -128,6 +128,9 @@ class PhysicalAsset extends Model
      */
     public function getPhotoUrlAttribute(): ?string
     {
+        if ($this->relationLoaded('photos')) {
+            return $this->photos->sortByDesc('created_at')->first()?->url;
+        }
         $photo = AssetPhoto::forAssetItem('physical', $this->id)->latest()->first();
         return $photo?->url;
     }

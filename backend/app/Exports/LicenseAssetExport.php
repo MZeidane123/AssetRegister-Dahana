@@ -49,6 +49,7 @@ class LicenseAssetExport implements FromQuery, WithHeadings, WithMapping, WithTi
     public function headings(): array
     {
         return [
+            'Nomor Aset',
             'Nama Software / Lisensi',
             'Tipe Lisensi',
             'Nomor Lisensi / Product Key',
@@ -65,6 +66,7 @@ class LicenseAssetExport implements FromQuery, WithHeadings, WithMapping, WithTi
     public function map($asset): array
     {
         return [
+            $asset->asset_no ?: '-',
             $asset->software_name,
             $asset->license_type ?: '-',
             $asset->license_number ?: '-',

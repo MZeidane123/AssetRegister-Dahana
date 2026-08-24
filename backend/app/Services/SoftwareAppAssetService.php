@@ -18,10 +18,10 @@ class SoftwareAppAssetService
         if (!empty($filters['search'])) {
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
-                $q->where('asset_name', 'like', "%{$search}%")
-                  ->orWhere('asset_no', 'like', "%{$search}%")
-                  ->orWhere('ip_address', 'like', "%{$search}%")
-                  ->orWhere('bpo', 'like', "%{$search}%");
+                $q->where('asset_name', 'ilike', "%{$search}%")
+                  ->orWhere('asset_no', 'ilike', "%{$search}%")
+                  ->orWhere('ip_address', 'ilike', "%{$search}%")
+                  ->orWhere('bpo', 'ilike', "%{$search}%");
             });
         }
 
@@ -57,7 +57,29 @@ class SoftwareAppAssetService
 
     public function getSoftwareDetail(int $id): SoftwareAppAsset
     {
-        return SoftwareAppAsset::with(['subClassification', 'location', 'maintenanceLogs'])->findOrFail($id);
+        return SoftwareAppAsset::with(['subClassification', 'location', 'maintenanceLogs', 'techStackLogs'])->findOrFail($id);
+    }
+
+    public function getTechStackLogs(int $softwareId)
+    {
+        $software = SoftwareAppAsset::findOrFail($softwareId);
+        return $software->techStackLogs;
+    }
+
+    public function storeTechStackLog(int $softwareId, array $validated): \App\Models\TechStackLog
+    {
+        $software = SoftwareAppAsset::findOrFail($softwareId);
+        $validated['software_app_asset_id'] = $software->id;
+        if (empty($validated['change_date'])) {
+            $validated['change_date'] = date('Y-m-d');
+        }
+
+        return \App\Models\TechStackLog::create($validated);
+    }
+
+    public function deleteTechStackLog(int $id): void
+    {
+        \App\Models\TechStackLog::findOrFail($id)->delete();
     }
 
     public function createSoftware(array $validated): SoftwareAppAsset
@@ -69,7 +91,9 @@ class SoftwareAppAssetService
         )->value;
         $validated['asset_status'] = $validated['risk_level'];
 
-        $validated['asset_no'] = LabelGeneratorService::generateAssetNo('software');
+        if (empty($validated['asset_no'])) {
+            $validated['asset_no'] = LabelGeneratorService::generateAssetNo('software');
+        }
 
         $asset = SoftwareAppAsset::create($validated);
 

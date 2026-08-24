@@ -21,9 +21,9 @@ import {
   Tooltip,
   DatePicker,
   Badge,
-  Empty,
   Space,
   Tabs,
+  Divider,
 } from 'antd'
 import {
   PlusOutlined,
@@ -43,10 +43,12 @@ import {
   useDeleteSoftwareAppAsset,
 } from '@/api/useSoftwareAppAssets'
 import { useLocations, useSubClassifications } from '@/api/useMasterData'
-import type { SoftwareAppAsset, MaintenanceLog } from '@/types'
+import type { SoftwareAppAsset } from '@/types'
 import LicenseTab from '@/components/AssetTabs/LicenseTab'
-import WhitelistTab from '@/components/AssetTabs/WhitelistTab'
+
 import AssetChangeLogTab from '@/components/AssetTabs/AssetChangeLogTab'
+import TechStackTab from '@/components/AssetTabs/TechStackTab'
+import TechStackLogTab from '@/components/AssetTabs/TechStackLogTab'
 
 const { TabPane } = Tabs
 
@@ -156,7 +158,6 @@ export default function SoftwareAppAssetPage() {
       confidentiality: asset.confidentiality,
       integrity: asset.integrity,
       availability: asset.availability,
-      value: asset.value,
       bpo: asset.bpo,
       last_update: asset.last_update ? dayjs(asset.last_update) : null,
     })
@@ -260,11 +261,7 @@ export default function SoftwareAppAssetPage() {
       dataIndex: 'bpo',
       render: (text) => text || '-',
     },
-    {
-      title: 'Tech Stack',
-      dataIndex: 'tech_stack',
-      render: (text) => text ? <Tag color="geekblue">{text}</Tag> : '-',
-    },
+
     {
       title: 'Aksi',
       width: 80,
@@ -311,21 +308,6 @@ export default function SoftwareAppAssetPage() {
     },
   ]
 
-  const maintenanceLogs: MaintenanceLog[] =
-    (selectedAsset as unknown as { maintenance_logs?: MaintenanceLog[] })?.maintenance_logs ?? []
-
-  const logColumns: ColumnsType<MaintenanceLog> = [
-    { title: 'Aksi', dataIndex: 'action', key: 'action' },
-    { title: 'Catatan', dataIndex: 'notes', key: 'notes', render: (t) => t || '-' },
-    {
-      title: 'Tanggal',
-      dataIndex: 'performed_date',
-      key: 'performed_date',
-      render: (d) => dayjs(d).format('DD MMM YYYY'),
-    },
-    { title: 'Dilakukan Oleh', dataIndex: 'performed_by', key: 'performed_by', render: (t) => t || '-' },
-  ]
-
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
@@ -339,7 +321,7 @@ export default function SoftwareAppAssetPage() {
         </Space>
       </div>
 
-      <Card style={{ marginBottom: 16 }}>
+      <Card size="small" style={{ marginBottom: 16, borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
         <Row gutter={[12, 12]}>
           <Col xs={24} sm={12} md={6}>
             <Input
@@ -415,7 +397,10 @@ export default function SoftwareAppAssetPage() {
         </Row>
       </Card>
 
-      <Card>
+      <Card
+        styles={{ body: { padding: 0 } }}
+        style={{ borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)', overflow: 'hidden' }}
+      >
         <Table
           columns={columns}
           dataSource={assets}
@@ -455,8 +440,17 @@ export default function SoftwareAppAssetPage() {
           initialValues={{ confidentiality: 1, integrity: 1, availability: 1 }}
         >
           <Card title="Data Aset" size="small" style={{ marginBottom: 16 }}>
+            {editingAsset && (
+              <Row gutter={16}>
+                <Col span={24}>
+                  <Form.Item name="asset_no" label="Nomor Aset">
+                    <Input disabled />
+                  </Form.Item>
+                </Col>
+              </Row>
+            )}
             <Row gutter={16}>
-              <Col span={12}>
+              <Col span={24}>
                 <Form.Item
                   name="asset_name"
                   label="Nama Aset"
@@ -465,7 +459,9 @@ export default function SoftwareAppAssetPage() {
                   <Input placeholder="Masukkan nama aset" />
                 </Form.Item>
               </Col>
-              <Col span={12}>
+            </Row>
+            <Row gutter={16}>
+              <Col span={24}>
                 <Form.Item
                   name="ip_address"
                   label="IP Address"
@@ -534,25 +530,6 @@ export default function SoftwareAppAssetPage() {
                   <DatePicker style={{ width: '100%' }} />
                 </Form.Item>
               </Col>
-              <Col span={12}>
-                <Form.Item name="tech_stack" label="Tech Stack">
-                  <Input placeholder="Contoh: Laravel, React, PostgreSQL" />
-                </Form.Item>
-              </Col>
-            </Row>
-
-            <Row gutter={16}>
-              <Col span={12}>
-                <Form.Item name="value" label="Nilai Capex (IDR)">
-                  <InputNumber
-                    style={{ width: '100%' }}
-                    placeholder="Contoh: 150000000"
-                    formatter={(val) => val ? `Rp ${val}`.replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''}
-                    parser={(val) => (val ? val.replace(/Rp\s?|(\.)/g, '') : '') as any}
-                    min={0}
-                  />
-                </Form.Item>
-              </Col>
             </Row>
 
             {editingAsset && (
@@ -614,9 +591,7 @@ export default function SoftwareAppAssetPage() {
                   <Descriptions bordered column={2} size="small">
                     <Descriptions.Item label="Nama Aset" span={2}><strong>{selectedAsset.asset_name}</strong></Descriptions.Item>
                     <Descriptions.Item label="Asset No">{selectedAsset.asset_no || '-'}</Descriptions.Item>
-                    <Descriptions.Item label="Tech Stack">
-                      {selectedAsset.tech_stack ? <Tag color="geekblue">{selectedAsset.tech_stack}</Tag> : '-'}
-                    </Descriptions.Item>
+
                     <Descriptions.Item label="Sub-Klasifikasi">
                       {selectedAsset.sub_classification?.name ? <Tag>{selectedAsset.sub_classification.name}</Tag> : '-'}
                     </Descriptions.Item>
@@ -624,18 +599,15 @@ export default function SoftwareAppAssetPage() {
                   </Descriptions>
                 </Card>
 
-                <Card title="Tata Kelola & Finansial" size="small" style={{ marginBottom: 16 }}>
+                <Card title="Tata Kelola & Operasional" size="small" style={{ marginBottom: 16 }}>
                   <Descriptions bordered column={2} size="small">
                     <Descriptions.Item label="Owner / Pengelola">{selectedAsset.owner || '-'}</Descriptions.Item>
                     <Descriptions.Item label="BPO (Business Process Owner)">{selectedAsset.bpo || '-'}</Descriptions.Item>
                     <Descriptions.Item label="Lokasi Server / Hosting">{selectedAsset.location?.name || '-'}</Descriptions.Item>
-                    <Descriptions.Item label="Nilai Capex (IDR)">
-                      {selectedAsset.value ? `Rp ${Number(selectedAsset.value).toLocaleString('id-ID')}` : '-'}
-                    </Descriptions.Item>
                     <Descriptions.Item label="Last Update">
                       {selectedAsset.last_update ? dayjs(selectedAsset.last_update).format('DD MMM YYYY') : '-'}
                     </Descriptions.Item>
-                    <Descriptions.Item label="Status Operasional">
+                    <Descriptions.Item label="Status Operasional" span={2}>
                       <Tag color={riskColor[selectedAsset.asset_status] || 'blue'}>{selectedAsset.asset_status || 'Active'}</Tag>
                     </Descriptions.Item>
                   </Descriptions>
@@ -662,28 +634,19 @@ export default function SoftwareAppAssetPage() {
               </div>
             </TabPane>
 
-            <TabPane tab="Whitelist Akun" key="3">
+            <TabPane tab="Tech Stack" key="3">
               <div style={{ marginTop: 16 }}>
-                <WhitelistTab assetType="software-app-assets" assetId={selectedAsset.id} />
+                <TechStackTab softwareId={selectedAsset.id} />
               </div>
             </TabPane>
 
-            <TabPane tab="Log Pemeliharaan" key="4">
-              <div style={{ marginTop: 16 }}>
-                <Table
-                  columns={logColumns}
-                  dataSource={maintenanceLogs}
-                  rowKey="id"
-                  size="small"
-                  pagination={false}
-                  locale={{ emptyText: <Empty description="Belum ada log pemeliharaan" /> }}
-                />
-              </div>
-            </TabPane>
-
-            <TabPane tab="Riwayat Perubahan Data" key="5">
+            <TabPane tab="Riwayat Perubahan Data" key="4">
               <div style={{ marginTop: 16 }}>
                 <AssetChangeLogTab subjectType="App\Models\SoftwareAppAsset" subjectId={selectedAsset.id} />
+
+                <Divider style={{ margin: '32px 0 24px' }} />
+
+                <TechStackLogTab softwareId={selectedAsset.id} />
               </div>
             </TabPane>
           </Tabs>

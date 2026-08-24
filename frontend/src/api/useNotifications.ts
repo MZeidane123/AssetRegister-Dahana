@@ -37,6 +37,48 @@ export function useMarkAllAsRead() {
   })
 }
 
+export function useDeleteNotification() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data } = await client.delete(`/notifications/${id}`)
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] })
+      queryClient.invalidateQueries({ queryKey: ['unread-count'] })
+    },
+  })
+}
+
+export function useBulkDeleteNotifications() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (ids: string[]) => {
+      const { data } = await client.delete('/notifications/bulk-delete', { data: { ids } })
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] })
+      queryClient.invalidateQueries({ queryKey: ['unread-count'] })
+    },
+  })
+}
+
+export function useCleanNotifications() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (params: { days?: number; only_read?: boolean }) => {
+      const { data } = await client.delete('/notifications/clean', { data: params })
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notifications'] })
+      queryClient.invalidateQueries({ queryKey: ['unread-count'] })
+    },
+  })
+}
+
 export function useUnreadCount() {
   return useQuery({
     queryKey: ['unread-count'],

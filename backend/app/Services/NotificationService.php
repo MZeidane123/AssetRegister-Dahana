@@ -29,4 +29,23 @@ class NotificationService
     {
         return $user->unreadNotifications()->count();
     }
+
+    public function bulkDelete(User $user, array $ids): int
+    {
+        return $user->notifications()->whereIn('id', $ids)->delete();
+    }
+
+    public function deleteNotification(User $user, string $notificationId): bool
+    {
+        return (bool) $user->notifications()->where('id', $notificationId)->delete();
+    }
+
+    public function cleanupOldNotifications(User $user, int $days = 90, bool $onlyRead = true): int
+    {
+        $query = $user->notifications()->where('created_at', '<', now()->subDays($days));
+        if ($onlyRead) {
+            $query->whereNotNull('read_at');
+        }
+        return $query->delete();
+    }
 }

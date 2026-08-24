@@ -19,6 +19,10 @@ class Employee extends Model
         'eselon_name',
         'grade_name',
         'email',
+        'accounts',
+        'vpn_account',
+        'spos_account',
+        'is_active',
         'phone',
         'last_education',
         'major',
@@ -27,5 +31,11 @@ class Employee extends Model
         'tempat_lahir',
         'tanggal_lahir',
         'last_updated',
+    ];
+
+    protected $casts = [
+        'accounts' => 'array',
+        'is_active' => 'boolean',
+        'last_updated' => 'datetime',
     ];
 }

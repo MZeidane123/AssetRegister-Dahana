@@ -13,6 +13,11 @@ class WhitelistAccount extends Model
         'account_type',
         'account_name',
         'notes',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
     ];
 
     public function asset(): MorphTo

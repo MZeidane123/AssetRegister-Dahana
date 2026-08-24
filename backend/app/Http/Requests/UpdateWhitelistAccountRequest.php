@@ -17,6 +17,7 @@ class UpdateWhitelistAccountRequest extends FormRequest
             'account_type' => 'required|string|max:255',
             'account_name' => 'required|string|max:255',
             'notes'        => 'nullable|string',
+            'is_active'    => 'nullable|boolean',
         ];
     }
 }

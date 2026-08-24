@@ -1,0 +1,237 @@
+x
+Business Requirements Document (BRD)
+AssetRegister
+Sistem Teknologi Informasi
+2026
+Lembar Persetujuan
+BUSINESS REQUIREMENTS DOCUMENT (BRD) 
+AssetRegister
+PT DAHANA
+Release
+28 April 2026
+Subang, 28 April 2026
+Disusun
+Disetujui
+Muhamad Reza Okaviana
+Staff Pengembangan Aplikasi dan Tata Kelola
+Novian Tiandini
+Manajer Pengembangan Aplikasi dan Tata Kelola
+Mengetahui
+Moch. Surya Nugraha
+GM PPSTI
+Daftar Isi
+Lembar Persetujuan2
+Daftar Isi3
+1. Pendahuluan4
+2. Ruang Lingkup4
+2.1 Pertimbangan4
+2.2 Tujuan Aplikasi4
+2.3 Kebutuhan Fungsional5
+2.4 Kebutuhan Non-Fungsional5
+3. Perancangan5
+3.1 Authorization5
+3.2 User Role5
+3.3 Use Case8
+3.4 Misuse Case9
+4. Proses Bisnis9
+4.1 Master Data9
+4.2 Transaksi Data10
+4.3 Dashboard10
+4.4 Report11
+5. Integrasi11
+6. Batasan Sistem11
+6.1 Batasan Fungsional11
+6.2 Batasan Pengguna11
+6.3 Batasan Aplikasi11
+1. Pendahuluan
+Saat ini PT Dahana mengelola berbagai macam infrastruktur dan perangkat teknologi informasi (TI) yang mendukung proses bisnis operasional perusahaan. Aset TI ini mencakup 4 kelompok utama, yaitu Aset Fisik (Server, Router, Switch, Display), Notebook/Laptop kerja, Lisensi Perangkat Lunak, serta Sistem Aplikasi & Software Internal. Sebelumnya, pencatatan dan pengelolaan aset IT dilakukan secara parsial melalui spreadsheet, yang berpotensi menimbulkan kendala dalam pelacakan lokasi fisik, masa berlaku lisensi, jadwal pemeliharaan, serta evaluasi risiko keamanan informasi. 
+Namun demikian, pengelolaan aset TI tidak hanya menuntut efektivitas operasional, tetapi juga keselarasan dengan tata kelola, pengendalian proses, serta aspek keamanan informasi. Berdasarkan best practice yang direkomendasikan oleh framework COBIT 2019 (domain BAI09 Manage Assets & DSS01 Manage Operations), standar ISO 27001 (pengendalian keamanan aset & CIA Triad), serta pedoman keamanan aplikasi OWASP Top 10, pengembangan aplikasi AssetRegister (SIM Aset IT) dilakukan secara terstruktur untuk memastikan seluruh aset TI terinventarisasi, aman, terukur, dan terkendali secara berkelanjutan. 
+Dengan hadirnya aplikasi AssetRegister, pengelolaan siklus hidup aset (Asset Lifecycle Management)mulaidari perolehan, pencatatan skor risiko kerahasiaan, integritas, ketersediaan (CIA Triad), pemeliharaan berkala (preventive & corrective maintenance), hingga penghapusan aset (disposal) dapat berjalan secara otomatis, transparan, dan memperkuat kualitas tata kelola TI di PT Dahana.
+2. Ruang Lingkup
+Business Requirements Document (BRD) adalah dokumen yang menggambarkan kebutuhan bisnis dan proses tata kelola inventarisasi aset IT di PT Dahana. Dokumen ini dibuat berdasarkan kebutuhan yang sudah diterima dan dituliskan dalam dokumen ini, bertujuan untuk menentukan scoping pekerjaan dan pengetahuan kedepan untuk melakukan enhance.
+2.1 Pertimbangan
+Penyusunan Business Requirements Document (BRD) dilakukan berdasarkan:
+Prosedur Manajemen Aset resmi PT Dahana (DHN-3.4-SIM-PR.021)
+Pengendalian Keamanan Informasi ISO/IEC 27001:2022
+Kebutuhan konsolidasi pencatatan aset lintas 4 kategori yang selama ini terpisah di spreadsheet manual
+2.2 Tujuan Aplikasi
+Tujuan pembuatan aplikasi AssetRegister adalah sebagai berikut:
+Memfasilitasi unit kerja TI dalam melakukan pencatatan dan kategorisasi seluruh aset IT secara terpusat (Single Source of Truth).
+Menyediakan mekanisme otomatisasi penilaian tingkat risiko (Risk Level: Low, Medium, High) untuk tiap aset TI.
+Mengatur jadwal dan riwayat pemeliharaan (Maintenance Schedule & Logs) guna mencegah downtime infrastruktur.
+Memantau kuota dan tanggal kadaluarsa lisensi software (Seat Capacity & Expired Reminder) guna menghindari penalti hukum maupun risiko pemborosan biaya.
+Menyediakan dokumen checklist penghapusan aset (Asset Disposal) dan rekam jejak aktivitas (Audit Log) yang akuntabel.
+2.3 Kebutuhan Fungsional
+Berikut adalah kebutuhan fungsional aplikasi AssetRegister yang diperoleh dari hasil diskusi dengan user:
+Tata Kelola, Proses, dan Inventarisasi Aset:
+Pencatatan 4 kelompok utama aset TI: Aset Fisik, Notebook, Lisensi Software, dan Aplikasi Internal
+Kalkulasi Risiko CIA Triad: Perhitungan otomatis Risk Level dari kombinasi skor Confidentiality, Integrity, dan Availability sesuai standar ISO/IEC 27001:2022 (skala 1-3).
+Pengelolaan Pemeliharaan dan Penghapusan Aset:
+Penjadwalan & Log Pemeliharaan: Pencatatan pemeliharaan rutin (preventive) dan perbaikan teknis (corrective).
+Checklist Disposal Aset: Verifikasi kelayakan penghapusan dan pengubahan status aset menjadi Disposed.
+Manajemen Media & Data Master:
+Pengelolaan data master (Sub-Klasifikasi, Brand/Merk, Lokasi, Vendor, User & Role). 
+Manajemen Foto Aset: Pengunggahan foto spesifikasi tipe perangkat dan unit fisik berbasis MinIO Object Storage.
+Fitur Bulk Import dan Export Excel data aset.
+Keamanan Informasi, Kontrol & Audit:
+Pencatatan aset aplikasi hasil pengembangan internal (Asset Name, IP, klasifikasi CIA, Value, Asset Status)
+Penetapan BPO sebagai penanggung jawab (diinput oleh Editor, BPO tidak memiliki akses langsung ke sistem)
+Log riwayat maintenance (update versi, bug fixing)
+Checklist decommission internal saat aplikasi digantikan sistem bar
+Asset Register Terpadu & Dashboard Monitoring
+Pusat Notifikasi untuk pengingat jadwal pemeliharaan dan batas kadaluarsa lisensi.
+Fitur Log Audit untuk mencatat setiap rekam jejak perubahan data (activity log).
+2.4 Kebutuhan Non-Fungsional
+Berikut adalah kebutuhan non-fungsional aplikasi AssetRegister:
+Keamanan: Autentikasi berbasis token Laravel Sanctum, enkripsi kata sandi Bcrypt, serta proteksi Role Middleware
+Performa: Waktu respons API < 1 detik dengan teknik paginasi server-side dan caching TanStack React Query.
+Infrastruktur & Aksesibilitas: Containerization berbasis Docker, web server Nginx reverse proxy, MinIO object storage, serta tampilan sistem yang responsif di peramban web modern.
+Pelaporan: Data laporan dapat di-export dalam format .xlsx (Microsoft Excel).
+3. Perancangan
+Aplikasi AssetRegister dirancang dengan memperhatikan integrasi antara proses tata kelola TI, pengendalian keamanan informasi, dan penerapan praktik keamanan aplikasi agar memberikan dampak signifikan terhadap peningkatan kualitas pengawasan aset di PT Dahana.
+3.1 Authorization
+Otorisasi (Authorization) merupakan pemberian kewenangan kepada setiap pengguna untuk mengakses sistem sesuai dengan peran, fungsi, dan tanggung jawab yang dimilikinya, sehingga akses terhadap informasi dan fitur sistem dapat dikendalikan secara tepat dan terstruktur.
+3.2 User Role
+User Role 
+No
+Role
+Keterangan
+1
+Staff IT/Editor
+Mengelola data aset harian, seperti menambah aset, mengisi penilaian CIA, mengatur pemeliharaan, mengisi checklist disposal, mengunggah foto aset, dan mengunduh laporan.
+2
+Manager/Viewer
+Hanya dapat melihat data, memantau status aset, Dashboard Analytics, dan Audit Log tanpa hak untuk menambah, mengubah, atau menghapus data.
+3
+Admin IT
+Mengelola sistem secara keseluruhan, termasuk pengguna, hak akses, master data, persetujuan penghapusan aset, pemantauan sistem, dan Audit Log.
+Role Akses Menu
+No
+Menu 
+Role
+Deskripsi 
+1
+Dashboard
+Admin IT, Editor, Viewer
+Menampilkan semua data agregat dashboard (Global, Physical, Notebook, License, Software).
+2
+Asset Register
+Admin IT, Editor, Viewer
+Menampilkan data terpadu (Unified View) seluruh kategori aset.
+3
+Master Data Sub-Klasifikasi
+Admin IT
+Mengelola data master sub-klasifikasi aset.
+4
+Master Data Brand / Merk
+Admin IT
+Mengelola data master brand/merk perangkat.
+5
+Master Data Lokasi
+Admin IT
+Mengelola data master lokasi/gedung/ruangan.
+6
+Master Data Vendor
+Admin IT
+Mengelola data master vendor/supplier.
+7
+Master Data User & Role
+Admin IT
+Mengelola akun pengguna dan pengaturan otorisasi role.
+8
+Data Aset Fisik (Physical)
+Admin IT, Editor, Viewer
+Admin IT & Editor: Menambah, mengedit. Admin IT: Hapus data. 
+Viewer: Read-only.
+9
+Data Aset Notebook
+Admin IT, Editor, Viewer
+Admin IT & Editor: Menambah, mengedit spesifikasi & foto. 
+Admin IT: Hapus data. 
+Viewer: Read-only.
+10
+Data Aset Lisensi
+Admin IT, Editor, Viewer
+Admin IT & Editor: Menambah, mengedit & pantau seat usage.
+ Admin IT: Hapus data. 
+Viewer: Read-only.
+11
+Data Aset Software & Aplikasi
+Admin IT, Editor, Viewer
+Admin IT & Editor: Menambah, mengedit data aplikasi & nilai perolehan. 
+Admin IT: Hapus data. 
+Viewer: Read-only.
+12
+Manajemen Pemeliharaan
+Admin IT, Editor
+Mengelola jadwal pemeliharaan rutin (preventive) dan menginput log perbaikan (corrective).
+13
+Checklist Disposal Aset
+Admin IT, Editor
+Mengisi checklist kelayakan dan memproses pengubahan status aset yang di-disposal.
+14
+Audit Log
+Admin IT, Editor, Viewer
+Menampilkan semua data jejak aktivitas (activity log) perubahan data.
+15
+Pusat Notifikasi
+Admin IT, Editor, Viewer
+Menampilkan lonceng pemberitahuan web untuk pengingat maintenance dan batas kadaluarsa lisensi.
+16
+Ekspor Laporan (Report)
+Admin IT, Editor
+Mengunduh file laporan aset terfilter dalam format Excel (.xlsx).
+3.3 Use Case
+3.4 Misuse Case
+4. Proses Bisnis
+4.1 Master Data
+AssetRegister memiliki beberapa menu maupun submenu yang berfungsi untuk menyimpan master data yang akan digunakan dalam aplikasi, antara lain: 
+Menu Master Sub-Klasifikasi
+Menu Master Sub-Klasifikasi: Digunakan untuk mengelola pengelompokan jenis/tipe detail dari aset IT.
+Menu Master Brand/Merk
+Menu Master Brand / Merk: Digunakan untuk mengelola data manufaktur atau produsen perangkat.
+Menu Master Lokasi
+Menu Master Lokasi: Digunakan untuk mengelola lokasi fisik penyimpanan, gedung, atau ruangan perangkat.
+Menu Master Vendor
+Menu Master Vendor: Digunakan untuk mengelola data vendor atau penyedia garansi dan lisensi
+Menu Master User & Role
+Menu Master User & Role: Digunakan untuk mengelola akun pengguna beserta hak akses perannya (authorization).
+4.2 Transaksi Data
+Transaksi yang dapat dilakukan dalam aplikasi AssetRegister antara lain:
+Menu Asset Register (Unified View): Digunakan untuk melihat pencatatan seluruh aset secara terintegrasi. 
+Menu Aset Fisik (Physical Asset): Digunakan untuk mencatat dan mengelola data infrastruktur hardware seperti server, router, switch, dan display. 
+Menu Aset Notebook: Digunakan untuk mengelola aset laptop kerja karyawan beserta detail spesifikasi dan foto unit. 
+Menu Aset Lisensi Software: Digunakan untuk memantau pemanfaatan seat capacity, tanggal aktif, dan tanggal kadaluarsa lisensi. 
+Menu Aset Software & Aplikasi: Digunakan untuk mencatat data software internal perusahaan beserta nilai perolehannya. 
+Menu Manajemen Pemeliharaan (Maintenance): Digunakan untuk mengelola jadwal pemeliharaan berkala (preventive) dan riwayat perbaikan (corrective). 
+Menu Checklist Disposal Aset: Digunakan untuk memproses penghentian operasional aset (decommissioning) dan pengubahan status menjadi Disposed. 
+Menu Audit Log: Digunakan untuk memantau rekam jejak historis perubahan data pada sistem. 
+Menu Pusat Notifikasi: Digunakan untuk melihat pemberitahuan langsung pada antarmuka web terkait batas waktu lisensi dan jadwal maintenance.
+4.3 Dashboard
+Fitur Dashboard pada aplikasi AssetRegister menyajikan informasi visual dalam bentuk grafik yang digunakan untuk memantau kondisi dan distribusi aset TI secara real-time. Informasi yang ditampilkan meliputi:
+Global Dashboard: Menampilkan gambaran menyeluruh mencakup Total Grand Assets, Distribusi per Kategori Aset, Ringkasan Risk Level CIA Triad, Sisa Kuota Lisensi global, dan Aktivitas Terkini.
+Physical Asset Dashboard: Menampilkan grafik khusus aset infrastruktur fisik (server, router, switch, display), mencakup status kondisi fisik, lokasi penyebaran unit, serta statistik pelaksanaan maintenance.
+Notebook Dashboard: Menampilkan statistik ketersediaan dan status alokasi laptop kerja karyawan, riwayat pemeliharaan perangkat, serta lokasi pengguna/pemegang unit.
+License Dashboard: Menampilkan grafik peringatan masa berlaku lisensi (H-30 / H-14), persentase penggunaan seat capacity, serta sisa kuota lisensi yang masih tersedia.
+Software Dashboard: Menampilkan inventarisasi sistem aplikasi dan software internal perusahaan beserta total valuasi perolehannya.
+4.4 Report
+Fitur Report pada aplikasi AssetRegister memungkinkan pengguna untuk mengunduh laporan berdasarkan kriteria filter yang telah ditentukan sebelumnya, di mana dokumen laporan dihasilkan dalam format Microsoft Excel (.xlsx) untuk mendukung kebutuhan analisis dan pelaporan audit.
+5. Integrasi  
+Integrasi merupakan serangkaian proses untuk menghubungkan beberapa sistem komputerisasi dengan perangkat lunak aplikasi, baik secara fisik maupun fungsional. Implementasi aplikasi AssetRegister terintegrasi secara fungsional dengan subsistem pendukung sebagai berikut: 
+MinIO Object Storage (S3 API Compatible): Storage terpusat untuk menyimpan berkas foto spesifikasi tipe perangkat notebook dan foto fisik item aset. 
+Laravel Sanctum Authentication & Spatie Permission: Integrasi otentikasi sesi berbasis token dan pengujian otorisasi peran pengguna (RBAC).
+Catatan: Pengiriman notifikasi pengingat dilaksanakan secara internal melalui modul Pusat Notifikasi pada antarmuka web aplikasi tanpa menggunakan layanan email server external
+6. Batasan Sistem 
+6.1 Batasan Fungsional
+Pengelolaan aset dilaksanakan mengikuti alur dan prosedur yang berlaku di Divisi Sistem Teknologi Informasi PT Dahana, antara lain:
+DHN-3.4-SIM-PR.021 Prosedur Manajemen Aset TI PT Dahana
+DHN-3.4-SIM-PR.001 Prosedur Insiden & Pemeliharaan TI
+DHN-3.4-SIM-PR.002 Prosedur Layanan & Pengadaan TI
+DHN-3.4-SIM-PR.009 Prosedur Penghapusan Aset TI (Disposal)
+6.2 Batasan Pengguna
+Pengguna aplikasi AssetRegister merupakan karyawan terdaftar PT Dahana yang telah diberikan hak akses oleh Administrator IT.
+Hak akses pengguna dibatasi secara ketat berdasarkan perannya (Admin IT, Editor, Viewer).
+6.3 Batasan Aplikasi
+Aplikasi berjalan pada platform web berbasis peramban modern (Chrome, Edge, Firefox, Safari) dan memerlukan koneksi jaringan intranet/internet PT Dahana.
+Akses sistem hanya dapat dilakukan melalui mekanisme autentikasi token yang sah.
+Sistem tidak menjamin keamanan apabila terjadi penyalahgunaan akun yang disebabkan oleh kelalaian kerahasiaan kata sandi pengguna.

@@ -29,4 +29,9 @@ class AssetImportController extends Controller
             ], 500);
         }
     }
+
+    public function downloadTemplate()
+    {
+        return $this->importService->downloadTemplate();
+    }
 }

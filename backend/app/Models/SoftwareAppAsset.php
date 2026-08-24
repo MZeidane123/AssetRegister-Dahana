@@ -28,7 +28,6 @@ class SoftwareAppAsset extends Model
         'asset_no',
         'last_update',
         'bpo',
-        'tech_stack',
     ];
 
     protected $casts = [
@@ -53,6 +52,18 @@ class SoftwareAppAsset extends Model
     {
         return $this->hasMany(MaintenanceLog::class, 'asset_id')
             ->where('asset_type', 'SoftwareAppAsset');
+    }
+
+    public function techStackLogs(): HasMany
+    {
+        return $this->hasMany(TechStackLog::class, 'software_app_asset_id')
+            ->orderBy('id', 'desc');
+    }
+
+    public function techStacks(): HasMany
+    {
+        return $this->hasMany(SoftwareTechStack::class, 'software_app_asset_id')
+            ->orderBy('category_type');
     }
 
     public function licenses(): MorphMany

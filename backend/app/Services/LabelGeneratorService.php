@@ -15,6 +15,7 @@ class LabelGeneratorService
             'physical' => 'Physical',
             'notebook' => 'Notebook',
             'software' => 'Software',
+            'license' => 'License',
             default => 'Asset',
         };
 
@@ -27,13 +28,16 @@ class LabelGeneratorService
         $model = match ($type) {
             'notebook' => NotebookAsset::class,
             'software' => SoftwareAppAsset::class,
+            'license' => \App\Models\LicenseAsset::class,
             default => PhysicalAsset::class,
         };
 
-        $lastAsset = $model::withTrashed()
-            ->where('asset_no', 'like', "C-{$typeLabel}-{$yr}-%")
+        $col = 'asset_no';
+
+        $lastAsset = $model::whereNotNull($col)
+            ->where($col, 'like', "C-{$typeLabel}-{$yr}-%")
             ->orderByDesc('id')
-            ->value('asset_no');
+            ->value($col);
 
         if ($lastAsset && preg_match('/-(\d+)$/', $lastAsset, $matches)) {
             $nextNum = (int) $matches[1] + 1;

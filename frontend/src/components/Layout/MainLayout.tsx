@@ -6,7 +6,6 @@ import {
   Button,
   Dropdown,
   Avatar,
-  Badge,
   Typography,
   theme,
   ConfigProvider,
@@ -28,7 +27,7 @@ import {
   MenuUnfoldOutlined,
 } from '@ant-design/icons'
 import { useAuthStore } from '@/stores/authStore'
-import { useUnreadCount } from '@/api/useNotifications'
+import { NotificationHeaderPopover } from '@/components/Notifications/NotificationHeaderPopover'
 import type { MenuProps } from 'antd'
 
 const { Header, Sider, Content } = Layout
@@ -120,7 +119,6 @@ export default function MainLayout() {
   const location = useLocation()
   const user = useAuthStore((state) => state.user)
   const logout = useAuthStore((state) => state.logout)
-  const { data: unreadCount } = useUnreadCount()
   const { token: { colorBgContainer, borderRadiusLG } } = theme.useToken()
 
   const isAdmin = user?.roles?.some((r) => r.name === 'Admin IT') ?? false
@@ -177,7 +175,7 @@ export default function MainLayout() {
   }
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <Layout style={{ minHeight: '100vh', background: '#f0f2f5' }}>
       <Sider
         trigger={null}
         collapsible
@@ -188,6 +186,7 @@ export default function MainLayout() {
           left: 0,
           top: 0,
           bottom: 0,
+          zIndex: 100,
           display: 'flex',
           flexDirection: 'column',
         }}
@@ -294,7 +293,7 @@ export default function MainLayout() {
         </Dropdown>
       </Sider>
 
-      <Layout style={{ marginLeft: collapsed ? 80 : 200, transition: 'margin-left 0.2s' }}>
+      <Layout style={{ marginLeft: collapsed ? 80 : 200, transition: 'margin-left 0.2s', minHeight: '100vh', background: '#f0f2f5', display: 'flex', flexDirection: 'column' }}>
         <Header
           style={{
             padding: '0 24px',
@@ -314,9 +313,7 @@ export default function MainLayout() {
             onClick={() => setCollapsed(!collapsed)}
             style={{ fontSize: 16, width: 48, height: 48 }}
           />
-          <Badge count={unreadCount} size="small" onClick={() => navigate('/notifications')} style={{ cursor: 'pointer' }}>
-            <BellOutlined style={{ fontSize: 18, cursor: 'pointer' }} />
-          </Badge>
+          <NotificationHeaderPopover />
         </Header>
         <Content
           style={{
@@ -324,7 +321,8 @@ export default function MainLayout() {
             padding: 24,
             background: colorBgContainer,
             borderRadius: borderRadiusLG,
-            minHeight: 280,
+            minHeight: 'calc(100vh - 112px)',
+            flex: '1 0 auto',
           }}
         >
           <Outlet />

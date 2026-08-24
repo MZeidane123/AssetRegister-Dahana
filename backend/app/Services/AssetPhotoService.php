@@ -37,7 +37,7 @@ class AssetPhotoService
     {
         $disk = env('MEDIA_DISK', 'public');
 
-        $existing = AssetPhoto::forAsset($assetType, $assetId)->first();
+        $existing = AssetPhoto::forAssetItem($assetType, $assetId)->first();
         if ($existing) {
             Storage::disk($disk)->delete($existing->file_path);
             $existing->delete();

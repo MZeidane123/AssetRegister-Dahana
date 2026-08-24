@@ -18,16 +18,16 @@ class PhysicalAssetService
 {
     public function buildQuery(array $filters = []): Builder
     {
-        $query = PhysicalAsset::with(['subClassification', 'brand', 'location', 'userHistories']);
+        $query = PhysicalAsset::with(['subClassification', 'brand', 'location', 'userHistories', 'photos']);
 
         if (!empty($filters['search'])) {
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
-                $q->where('asset_name', 'like', "%{$search}%")
-                  ->orWhere('asset_no', 'like', "%{$search}%")
-                  ->orWhere('serial_number', 'like', "%{$search}%")
-                  ->orWhere('owner', 'like', "%{$search}%")
-                  ->orWhere('management_ip', 'like', "%{$search}%");
+                $q->where('asset_name', 'ilike', "%{$search}%")
+                  ->orWhere('asset_no', 'ilike', "%{$search}%")
+                  ->orWhere('serial_number', 'ilike', "%{$search}%")
+                  ->orWhere('owner', 'ilike', "%{$search}%")
+                  ->orWhere('management_ip', 'ilike', "%{$search}%");
             });
         }
 
@@ -134,7 +134,9 @@ class PhysicalAssetService
             $validated['availability']
         )->value;
 
-        $validated['asset_no'] = LabelGeneratorService::generateAssetNo('physical');
+        if (empty($validated['asset_no'])) {
+            $validated['asset_no'] = LabelGeneratorService::generateAssetNo('physical');
+        }
 
         if (isset($validated['admin_password']) && $validated['admin_password']) {
             $validated['admin_password'] = Crypt::encryptString($validated['admin_password']);

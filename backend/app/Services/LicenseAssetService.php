@@ -21,8 +21,9 @@ class LicenseAssetService
         if (!empty($filters['search'])) {
             $search = $filters['search'];
             $query->where(function ($q) use ($search) {
-                $q->where('software_name', 'like', "%{$search}%")
-                  ->orWhere('license_number', 'like', "%{$search}%");
+                $q->where('software_name', 'ilike', "%{$search}%")
+                  ->orWhere('asset_no', 'ilike', "%{$search}%")
+                  ->orWhere('license_number', 'ilike', "%{$search}%");
             });
         }
 
@@ -55,9 +56,11 @@ class LicenseAssetService
 
     public function createLicense(array $validated): LicenseAsset
     {
-        $asset = LicenseAsset::create($validated);
+        if (empty($validated['asset_no'])) {
+            $validated['asset_no'] = LabelGeneratorService::generateAssetNo('license');
+        }
 
-        CheckLicenseExpiryJob::dispatch();
+        $asset = LicenseAsset::create($validated);
 
         return $asset->load('vendor');
     }
@@ -65,12 +68,7 @@ class LicenseAssetService
     public function updateLicense(LicenseAsset $asset, array $validated): LicenseAsset
     {
         $asset->fill($validated);
-        $dateChanged = $asset->isDirty('end_date') || $asset->isDirty('start_date');
         $asset->save();
-
-        if ($dateChanged) {
-            CheckLicenseExpiryJob::dispatch();
-        }
 
         return $asset->load('vendor');
     }

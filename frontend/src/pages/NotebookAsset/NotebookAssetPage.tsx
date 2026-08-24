@@ -38,10 +38,11 @@ import {
   PictureOutlined,
   CloseCircleOutlined,
   FilePdfOutlined,
+  UserOutlined,
+  SyncOutlined,
 } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
-import { useQuery } from '@tanstack/react-query'
 import api from '@/api/client'
 import { BASTModal } from './BASTModal'
 import {
@@ -49,6 +50,7 @@ import {
   useCreateNotebookAsset,
   useUpdateNotebookAsset,
   useDeleteNotebookAsset,
+  useSyncNotebookEmployees,
 } from '@/api/useNotebookAssets'
 import {
   useNotebookItemPhoto,
@@ -57,6 +59,7 @@ import {
   useDeleteNotebookPhoto,
 } from '@/api/useNotebookPhotos'
 import { useVendors } from '@/api/useMasterData'
+import { useEmployees } from '@/api/useEmployees'
 import type { NotebookAsset } from '@/types'
 import LicenseTab from '@/components/AssetTabs/LicenseTab'
 import HistoryTab from '@/components/AssetTabs/HistoryTab'
@@ -67,6 +70,36 @@ import AssetChangeLogTab from '@/components/AssetTabs/AssetChangeLogTab'
 
 const { Title, Text } = Typography
 const { Option } = Select
+
+const getEmployeeEmail = (emp: any): string => {
+  if (!emp) return ''
+  // 1. Direct email field
+  if (emp.email && typeof emp.email === 'string' && emp.email.trim().length > 0) {
+    return emp.email.trim()
+  }
+
+  // 2. Search in accounts list for dahana.id or email/ms365/whitelist accounts
+  if (Array.isArray(emp.accounts) && emp.accounts.length > 0) {
+    // 2a. Account containing '@dahana.id'
+    const dahanaAcc = emp.accounts.find((a: any) => 
+      a?.account_name && typeof a.account_name === 'string' && a.account_name.toLowerCase().includes('@dahana.id')
+    )
+    if (dahanaAcc?.account_name) return dahanaAcc.account_name.trim()
+
+    // 2b. Account containing '@' or marked as email/ms365/whitelist
+    const emailAcc = emp.accounts.find((a: any) => 
+      a?.account_name && (
+        String(a.account_type || '').toLowerCase().includes('email') ||
+        String(a.account_type || '').toLowerCase().includes('ms365') ||
+        String(a.account_type || '').toLowerCase().includes('whitelist') ||
+        String(a.account_name).includes('@')
+      )
+    )
+    if (emailAcc?.account_name) return emailAcc.account_name.trim()
+  }
+
+  return ''
+}
 
 const statusColor: Record<string, string> = {
   Active: 'green',
@@ -312,15 +345,8 @@ function PhotoSection({ asset }: { asset: NotebookAsset }) {
 }
 
 export default function NotebookAssetPage() {
-  const { data: employees } = useQuery({
-    queryKey: ['employees'],
-    queryFn: async () => {
-      const res = await api.get('/employees')
-      return res.data?.data || res.data
-    }
-  })
-
   const [search, setSearch] = useState('')
+  const [userFilter, setUserFilter] = useState('')
   const [statusFilter, setStatusFilter] = useState<string | undefined>()
   const [vendorFilter, setVendorFilter] = useState<number | undefined>()
   const [page, setPage] = useState(1)
@@ -345,17 +371,30 @@ export default function NotebookAssetPage() {
   const { data: vendorsData } = useVendors()
   const vendors = Array.isArray(vendorsData) ? vendorsData : vendorsData?.data ?? []
 
+  const { data: employees = [] } = useEmployees()
+
   const { data: assetsData, isLoading } = useNotebookAssets({
     page,
     per_page: pageSize,
     search,
     status: statusFilter,
     vendor_id: vendorFilter,
+    user_name: userFilter,
   })
 
   const createMutation = useCreateNotebookAsset()
   const updateMutation = useUpdateNotebookAsset()
   const deleteMutation = useDeleteNotebookAsset()
+  const syncMutation = useSyncNotebookEmployees()
+
+  const handleSyncEmployees = async () => {
+    try {
+      const res: any = await syncMutation.mutateAsync()
+      message.success(res?.message || 'Data email pemegang berhasil disinkronkan!')
+    } catch (err: any) {
+      message.error(err?.response?.data?.message || 'Gagal menyinkronkan data pemegang')
+    }
+  }
 
   const [searchParams] = useSearchParams()
   const targetId = searchParams.get('id')
@@ -378,6 +417,7 @@ export default function NotebookAssetPage() {
 
   const resetFilters = () => {
     setSearch('')
+    setUserFilter('')
     setStatusFilter(undefined)
     setVendorFilter(undefined)
     setPage(1)
@@ -392,11 +432,14 @@ export default function NotebookAssetPage() {
 
   const openEditModal = (asset: NotebookAsset) => {
     setEditingAsset(asset)
+    const matchedEmp = employees?.find((emp: any) => emp.name === asset.user_name)
+    const autoEmail = asset.license_email || getEmployeeEmail(matchedEmp)
     form.setFieldsValue({
+      asset_no: asset.asset_no,
       device_type: asset.device_type,
       vendor_id: asset.vendor_id,
       ms_office_type: asset.ms_office_type,
-      license_email: asset.license_email,
+      license_email: autoEmail,
       brand: asset.brand,
       processor: asset.processor,
       ram: asset.ram,
@@ -497,11 +540,20 @@ export default function NotebookAssetPage() {
     {
       title: 'Nomor Aset',
       dataIndex: 'asset_no',
+      sorter: (a, b) => {
+        const aVal = a.asset_no || ''
+        const bVal = b.asset_no || ''
+        if (!aVal && !bVal) return a.id - b.id
+        if (!aVal) return 1
+        if (!bVal) return -1
+        return aVal.localeCompare(bVal, undefined, { numeric: true, sensitivity: 'base' })
+      },
       render: (text) => text || '-',
     },
     {
       title: 'Serial Number',
       dataIndex: 'serial_number',
+      sorter: (a, b) => (a.serial_number || '').localeCompare(b.serial_number || ''),
       render: (text) => text || '-',
     },
     {
@@ -518,9 +570,35 @@ export default function NotebookAssetPage() {
       },
     },
     {
-      title: 'User',
+      title: 'Pemegang & Email',
       dataIndex: 'user_name',
-      render: (text) => text || '-',
+      sorter: (a, b) => (a.user_name || '').localeCompare(b.user_name || ''),
+      render: (text, record) => {
+        if (!text || text.toLowerCase() === 'gudang sti') {
+          return <Tag color="default">Gudang STI</Tag>
+        }
+        const matchedEmp = employees?.find((emp: any) => emp.name?.toLowerCase() === text?.toLowerCase())
+        const email = record.license_email || getEmployeeEmail(matchedEmp)
+
+        return (
+          <div>
+            <div style={{ fontWeight: 600, color: '#1e293b' }}>
+              <UserOutlined style={{ marginRight: 4, color: '#1677ff' }} />
+              {text}
+            </div>
+            {email && (
+              <div style={{ fontSize: 11, color: '#475569', marginTop: 2 }}>
+                {email}
+              </div>
+            )}
+            {matchedEmp?.departement && (
+              <Tag color="blue" style={{ fontSize: 10, marginTop: 2, padding: '0 4px', lineHeight: '16px' }}>
+                {matchedEmp.departement}
+              </Tag>
+            )}
+          </div>
+        )
+      },
     },
     {
       title: 'Vendor',
@@ -530,12 +608,47 @@ export default function NotebookAssetPage() {
     {
       title: 'Tgl Aktivasi',
       dataIndex: 'activation_date',
+      width: 125,
+      sorter: (a, b) => {
+        if (!a.activation_date) return 1
+        if (!b.activation_date) return -1
+        return dayjs(a.activation_date).unix() - dayjs(b.activation_date).unix()
+      },
       render: (d) => (d ? dayjs(d).format('DD MMM YYYY') : '-'),
     },
     {
       title: 'Tgl Akhir Kontrak',
       dataIndex: 'contract_end_date',
-      render: (d) => (d ? dayjs(d).format('DD MMM YYYY') : '-'),
+      width: 145,
+      sorter: (a, b) => {
+        if (!a.contract_end_date) return 1
+        if (!b.contract_end_date) return -1
+        return dayjs(a.contract_end_date).unix() - dayjs(b.contract_end_date).unix()
+      },
+      render: (d) => {
+        if (!d) return '-'
+        const date = dayjs(d)
+        const isExpired = date.isBefore(dayjs(), 'day')
+        const isExpiringSoon = !isExpired && date.diff(dayjs(), 'day') <= 90
+
+        return (
+          <div>
+            <span style={{ fontWeight: isExpired || isExpiringSoon ? 600 : 400 }}>
+              {date.format('DD MMM YYYY')}
+            </span>
+            {isExpired && (
+              <div>
+                <Tag color="red" style={{ fontSize: 10, marginTop: 2 }}>Expired</Tag>
+              </div>
+            )}
+            {isExpiringSoon && (
+              <div>
+                <Tag color="orange" style={{ fontSize: 10, marginTop: 2 }}>Segera Berakhir</Tag>
+              </div>
+            )}
+          </div>
+        )
+      },
     },
     {
       title: 'Status',
@@ -596,6 +709,11 @@ export default function NotebookAssetPage() {
     },
   ]
 
+  const matchedDrawerEmp = selectedAsset?.user_name
+    ? employees?.find((emp: any) => emp.name?.toLowerCase() === selectedAsset.user_name?.toLowerCase())
+    : null
+  const displayDrawerEmail = selectedAsset?.license_email || getEmployeeEmail(matchedDrawerEmp)
+
   const detailDescriptions = selectedAsset
     ? [
         { label: 'Tipe Perangkat', children: selectedAsset.device_type },
@@ -606,8 +724,9 @@ export default function NotebookAssetPage() {
         { label: 'Nomor Aset', children: selectedAsset.asset_no || '-' },
         { label: 'Serial Number', children: selectedAsset.serial_number || '-' },
         { label: 'MS Office Type', children: selectedAsset.ms_office_type || '-' },
-        { label: 'License Email', children: selectedAsset.license_email || '-' },
         { label: 'User Name', children: selectedAsset.user_name || '-' },
+        { label: 'License Email', children: displayDrawerEmail || '-' },
+        { label: 'Departemen Pemegang', children: matchedDrawerEmp?.departement || '-' },
         { label: 'MAC Address', children: selectedAsset.mac_address || '-' },
         { label: 'Vendor', children: selectedAsset.vendor?.name || '-' },
         {
@@ -648,6 +767,14 @@ export default function NotebookAssetPage() {
           Manajemen Aset Notebook
         </Title>
         <Space>
+          <Button
+            icon={<SyncOutlined spin={syncMutation.isPending} />}
+            loading={syncMutation.isPending}
+            onClick={handleSyncEmployees}
+            title="Sinkronkan pemegang aset lama dengan email dari Master Data Karyawan"
+          >
+            Sinkronkan Email Pemegang
+          </Button>
           <Button onClick={() => setBulkModalOpen(true)}>
             Update Tanggal Serentak
           </Button>
@@ -657,11 +784,11 @@ export default function NotebookAssetPage() {
         </Space>
       </div>
 
-      <Card style={{ marginBottom: 16 }}>
+      <Card size="small" style={{ marginBottom: 16, borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
         <Row gutter={[12, 12]}>
-          <Col xs={24} sm={12} md={8}>
+          <Col xs={24} sm={12} md={6}>
             <Input
-              placeholder="Cari nomor aset, serial number, user..."
+              placeholder="Cari nomor aset, serial number..."
               prefix={<SearchOutlined />}
               value={search}
               onChange={(e) => {
@@ -671,9 +798,21 @@ export default function NotebookAssetPage() {
               allowClear
             />
           </Col>
-          <Col xs={24} sm={12} md={4}>
+          <Col xs={24} sm={12} md={6}>
+            <Input
+              placeholder="Cari nama user / pengguna..."
+              prefix={<UserOutlined />}
+              value={userFilter}
+              onChange={(e) => {
+                setUserFilter(e.target.value)
+                setPage(1)
+              }}
+              allowClear
+            />
+          </Col>
+          <Col xs={24} sm={12} md={5}>
             <Select
-              placeholder="Status"
+              placeholder="Filter Status"
               value={statusFilter}
               onChange={(v) => {
                 setStatusFilter(v)
@@ -689,7 +828,7 @@ export default function NotebookAssetPage() {
           </Col>
           <Col xs={24} sm={12} md={5}>
             <Select
-              placeholder="Vendor"
+              placeholder="Filter Vendor"
               value={vendorFilter}
               onChange={(v) => {
                 setVendorFilter(v)
@@ -713,7 +852,10 @@ export default function NotebookAssetPage() {
         </Row>
       </Card>
 
-      <Card>
+      <Card
+        styles={{ body: { padding: 0 } }}
+        style={{ borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)', overflow: 'hidden' }}
+      >
         <Table
           columns={columns}
           dataSource={assets}
@@ -753,6 +895,15 @@ export default function NotebookAssetPage() {
           layout="vertical"
           initialValues={{ status: 'In Stock' }}
         >
+          {editingAsset && (
+            <Row gutter={16}>
+              <Col span={24}>
+                <Form.Item name="asset_no" label="Nomor Aset">
+                  <Input disabled />
+                </Form.Item>
+              </Col>
+            </Row>
+          )}
           <Row gutter={16}>
             <Col span={12}>
               <Form.Item
@@ -772,6 +923,13 @@ export default function NotebookAssetPage() {
               </Form.Item>
             </Col>
             <Col span={12}>
+              <Form.Item name="brand" label="Merek / Brand">
+                <Input placeholder="Contoh: Dell, Lenovo, HP" />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={16}>
+            <Col span={12}>
               <Form.Item
                 name="vendor_id"
                 label="Vendor"
@@ -788,73 +946,59 @@ export default function NotebookAssetPage() {
                 />
               </Form.Item>
             </Col>
-          </Row>
-          <Row gutter={16}>
             <Col span={12}>
               <Form.Item name="ms_office_type" label="MS Office Type">
                 <Input placeholder="Masukkan tipe MS Office" />
               </Form.Item>
             </Col>
-            <Col span={12}>
-              <Form.Item name="license_email" label="License Email">
-                <Input placeholder="Masukkan email lisensi" />
-              </Form.Item>
-            </Col>
           </Row>
           <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item name="brand" label="Merek / Brand">
-                <Input placeholder="Contoh: Dell, Lenovo, HP" />
-              </Form.Item>
-            </Col>
             <Col span={12}>
               <Form.Item name="processor" label="Processor">
                 <Input placeholder="Contoh: Intel Core i5 / Ultra 5" />
               </Form.Item>
             </Col>
-          </Row>
-          <Row gutter={16}>
             <Col span={12}>
               <Form.Item name="ram" label="RAM">
                 <Input placeholder="Contoh: 16GB DDR5" />
               </Form.Item>
             </Col>
+          </Row>
+          <Row gutter={16}>
             <Col span={12}>
               <Form.Item name="storage" label="Penyimpanan (Storage)">
                 <Input placeholder="Contoh: 512GB NVMe SSD" />
               </Form.Item>
             </Col>
-          </Row>
-          <Row gutter={16}>
             <Col span={12}>
               <Form.Item name="serial_number" label="Serial Number">
                 <Input placeholder="Masukkan serial number" />
               </Form.Item>
             </Col>
+          </Row>
+          <Row gutter={16}>
             <Col span={12}>
               <Form.Item name="mac_address" label="MAC Address">
                 <Input placeholder="Masukkan MAC address" />
               </Form.Item>
             </Col>
-          </Row>
-          <Row gutter={16}>
             <Col span={12}>
               <Form.Item name="activation_date" label="Tanggal Aktivasi">
                 <DatePicker style={{ width: '100%' }} />
               </Form.Item>
             </Col>
+          </Row>
+          <Row gutter={16}>
             <Col span={12}>
               <Form.Item name="contract_end_date" label="Tanggal Akhir Kontrak">
                 <DatePicker style={{ width: '100%' }} />
               </Form.Item>
             </Col>
-          </Row>
-          <Row gutter={16}>
             <Col span={12}>
               <Form.Item 
                 name="user_name" 
                 label="User Name / Pemegang Aset"
-                tooltip="Jika dipilih nama karyawan, status otomatis berubah menjadi Active. Jika dikosongkan atau Gudang STI, status otomatis In Stock."
+                tooltip="Memilih karyawan akan otomatis mengisi email lisensi dan menyesuaikan status aset."
               >
                 <Select
                   placeholder="Pilih Karyawan (Default: Gudang STI)"
@@ -862,14 +1006,35 @@ export default function NotebookAssetPage() {
                   showSearch
                   optionFilterProp="label"
                   onChange={(val) => {
-                    const isEmployee = val && String(val).toLowerCase() !== 'gudang sti'
-                    form.setFieldsValue({ status: isEmployee ? 'Active' : 'In Stock' })
+                    if (!val || String(val).toLowerCase() === 'gudang sti') {
+                      form.setFieldsValue({
+                        status: 'In Stock',
+                        license_email: '',
+                      })
+                      return
+                    }
+                    const selectedEmp = employees?.find((emp: any) => emp.name === val)
+                    const autoEmail = getEmployeeEmail(selectedEmp)
+                    form.setFieldsValue({
+                      status: 'Active',
+                      license_email: autoEmail,
+                    })
                   }}
-                  options={employees?.map((emp: any) => ({
-                    label: `${emp.name} - ${emp.departement || emp.divisi || 'Tidak ada departemen'}`,
-                    value: emp.name
-                  }))}
+                  options={employees?.map((emp: any) => {
+                    const empEmail = getEmployeeEmail(emp)
+                    return {
+                      label: `${emp.name} ${emp.departement ? `(${emp.departement})` : ''} ${empEmail ? `[${empEmail}]` : ''}`,
+                      value: emp.name,
+                    }
+                  })}
                 />
+              </Form.Item>
+            </Col>
+          </Row>
+          <Row gutter={16}>
+            <Col span={12}>
+              <Form.Item name="license_email" label="License Email">
+                <Input placeholder="Masukkan email lisensi (otomatis dari karyawan)" />
               </Form.Item>
             </Col>
             <Col span={12}>

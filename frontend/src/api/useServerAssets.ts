@@ -8,6 +8,7 @@ export const useServerAssets = (params?: {
   is_virtual?: boolean
   parent_id?: number
   page?: number 
+  per_page?: number
 }) => {
   return useQuery({
     queryKey: ['server-assets', params],

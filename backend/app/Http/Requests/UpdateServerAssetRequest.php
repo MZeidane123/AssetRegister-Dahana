@@ -32,9 +32,9 @@ class UpdateServerAssetRequest extends FormRequest
             'model'                 => 'nullable|string|max:255',
             'location_id'           => 'nullable|exists:locations,id',
             'risk_level'            => 'nullable|string|in:Critical,Non-Critical',
-            'status_backup_config'  => 'nullable|string|in:Done,N/A,Pending',
-            'status_banner'         => 'nullable|string|in:Done,N/A,Pending',
-            'status_ssh_telnet'     => 'nullable|string|in:Done,N/A,Pending',
+            'status_backup_config'  => 'nullable|string|max:255',
+            'status_banner'         => 'nullable|string|max:255',
+            'status_ssh_telnet'     => 'nullable|string|max:255',
             'datasheet_url'         => 'nullable|string',
             'status'                => 'nullable|string|in:Active,Inactive,Maintenance,Disposed',
         ];

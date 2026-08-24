@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Card, Table, Input, Select, Tag, Typography, Button, Row, Col, Space } from 'antd'
-import { SearchOutlined, ExportOutlined, UploadOutlined } from '@ant-design/icons'
+import { SearchOutlined, UploadOutlined, DownloadOutlined } from '@ant-design/icons'
 import type { ColumnsType } from 'antd/es/table'
 import dayjs from 'dayjs'
 import { useAssetRegister } from '@/api/useAssetRegister'
+import { downloadExcel } from '@/api/exportUtils'
 import ImportModal from '@/components/ImportModal'
 
 const { Title } = Typography
@@ -134,20 +135,23 @@ export default function AssetRegisterPage() {
         <Col>
           <Space>
             <Button
+              icon={<DownloadOutlined />}
+              onClick={() => downloadExcel('/assets/import-template', {}, 'Template_Import_Aset_Dahana.xlsx')}
+            >
+              Unduh Template
+            </Button>
+            <Button
               type="primary"
               icon={<UploadOutlined />}
               onClick={() => setImportModalVisible(true)}
             >
               Import Excel
             </Button>
-            <Button icon={<ExportOutlined />} disabled>
-              Export
-            </Button>
           </Space>
         </Col>
       </Row>
 
-      <Card style={{ marginBottom: 16 }}>
+      <Card size="small" style={{ marginBottom: 16, borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}>
         <Row gutter={[16, 16]}>
           <Col xs={24} sm={12} md={8}>
             <Input
@@ -180,7 +184,10 @@ export default function AssetRegisterPage() {
         </Row>
       </Card>
 
-      <Card>
+      <Card
+        styles={{ body: { padding: 0 } }}
+        style={{ borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.02)', overflow: 'hidden' }}
+      >
         <Table<RegisterItem>
           columns={columns}
           dataSource={data?.data}

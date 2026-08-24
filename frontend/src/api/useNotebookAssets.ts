@@ -8,6 +8,7 @@ interface NotebookAssetFilters {
   search?: string
   status?: string
   vendor_id?: number
+  user_name?: string
 }
 
 export function useNotebookAssets(filters: NotebookAssetFilters = {}) {
@@ -87,6 +88,20 @@ export function useBulkUpdateNotebookDates() {
   return useMutation({
     mutationFn: async (payload: { device_type: string, activation_date?: string | null, contract_end_date?: string | null }) => {
       const { data } = await client.post('/notebook-assets/bulk-update-dates', payload)
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['notebook-assets'] })
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+    },
+  })
+}
+
+export function useSyncNotebookEmployees() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async () => {
+      const { data } = await client.post('/notebook-assets/sync-employees')
       return data
     },
     onSuccess: () => {

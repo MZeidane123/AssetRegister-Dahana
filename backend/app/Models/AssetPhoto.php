@@ -66,6 +66,15 @@ class AssetPhoto extends Model
     }
 
     /**
+     * Alias for scopeForAssetItem.
+     */
+    public function scopeForAsset($query, string $assetType, int $assetId)
+    {
+        return $query->where('asset_type', $assetType)
+                     ->where('asset_id', $assetId);
+    }
+
+    /**
      * Resolve the best photo for a notebook: per-item first, then per-device-type.
      */
     public static function resolveForNotebook(int $assetId, string $deviceType): ?self

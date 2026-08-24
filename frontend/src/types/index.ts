@@ -99,6 +99,7 @@ export interface PhysicalAsset {
 
 export interface LicenseAsset {
   id: number
+  asset_no?: string | null
   software_name: string
   license_type: string | null
   vendor_id: number
@@ -135,6 +136,7 @@ export interface WhitelistAccount {
   account_type: string
   account_name: string
   notes: string | null
+  is_active: boolean
   created_at: string
   updated_at: string
 }
@@ -250,6 +252,58 @@ export interface AuditLog {
   updated_at: string
 }
 
+export interface EmployeeAccountItem {
+  account_type: string
+  account_name: string
+  is_active?: boolean
+  notes?: string
+}
+
+export interface Employee {
+  id: number
+  nip?: string | null
+  nik?: string | null
+  name: string
+  departement?: string | null
+  divisi?: string | null
+  unit?: string | null
+  job_position?: string | null
+  email?: string | null
+  accounts?: EmployeeAccountItem[] | null
+  vpn_account?: string | null
+  spos_account?: string | null
+  is_active: boolean
+  phone?: string | null
+  last_updated?: string | null
+  created_at?: string
+  updated_at?: string
+}
+
+export interface TechStackLog {
+  id: number
+  software_app_asset_id: number
+  version_tag?: string | null
+  category_type?: string | null
+  description: string
+  changed_by?: string | null
+  action?: 'created' | 'updated' | 'deleted' | string
+  old_value?: { category_type: string; tech_name: string; version?: string | null } | null
+  new_value?: { category_type: string; tech_name: string; version?: string | null } | null
+  created_at?: string
+  updated_at?: string
+}
+
+export interface SoftwareTechStack {
+  id: number
+  software_app_asset_id: number
+  category_type: string
+  tech_name: string
+  version?: string | null
+  notes?: string | null
+  created_at?: string
+  updated_at?: string
+}
+
 export interface PaginatedResponse<T> {
   data: T[]
   current_page: number
@@ -257,3 +311,4 @@ export interface PaginatedResponse<T> {
   per_page: number
   total: number
 }
+

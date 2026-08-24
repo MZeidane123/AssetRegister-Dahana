@@ -153,9 +153,22 @@ export function NotebookDashboard({ data, isLoading }: { data: any; isLoading: b
               <div style={{ fontSize: 20, fontWeight: 800 }}>{isLoading ? '–' : activeCount}</div>
               <div style={{ fontSize: 11, opacity: .75, fontWeight: 600, marginTop: 2 }}>✓ Aktif / Digunakan</div>
             </div>
-            <div style={{ background: expiring > 0 ? 'rgba(220,38,38,.22)' : 'rgba(255,255,255,.08)', borderRadius: 12, padding: '10px 20px', border: expiring > 0 ? '1px solid rgba(220,38,38,.4)' : '1px solid rgba(255,255,255,.1)' }}>
+            <div
+              onClick={() => navigate('/notebook-assets')}
+              style={{
+                background: expiring > 0 ? 'rgba(220,38,38,.28)' : 'rgba(255,255,255,.08)',
+                borderRadius: 12,
+                padding: '10px 20px',
+                border: expiring > 0 ? '1px solid rgba(220,38,38,.5)' : '1px solid rgba(255,255,255,.1)',
+                cursor: 'pointer',
+                transition: 'all 0.2s',
+              }}
+              title="Klik untuk membuka data Aset Notebook"
+            >
               <div style={{ fontSize: 20, fontWeight: 800 }}>{isLoading ? '–' : expiring}</div>
-              <div style={{ fontSize: 11, opacity: .8, fontWeight: 600, marginTop: 2 }}>{expiring > 0 ? '⚠' : '✓'} Kontrak Berakhir ≤90 Hari</div>
+              <div style={{ fontSize: 11, opacity: .9, fontWeight: 600, marginTop: 2 }}>
+                {expiring > 0 ? '⚠' : '✓'} Kontrak Berakhir ≤90 Hari {expiring > 0 && '➔'}
+              </div>
             </div>
           </div>
         </div>
@@ -167,7 +180,9 @@ export function NotebookDashboard({ data, isLoading }: { data: any; isLoading: b
         <StatCard label="Total Notebook" value={total} icon={meta.icon} gradient={meta.gradient} color={meta.color} loading={isLoading} />
         <StatCard label="Aktif / Digunakan" value={activeCount} icon={<UserOutlined />} gradient={`linear-gradient(135deg, ${C.green} 0%, #4ade80 100%)`} color={C.green} loading={isLoading} />
         <StatCard label="Jumlah Vendor" value={vendorData.length} icon={<LaptopOutlined />} gradient={`linear-gradient(135deg, ${C.teal} 0%, ${C.tealLight} 100%)`} color={C.teal} loading={isLoading} />
-        <StatCard label="Kontrak Berakhir ≤90h" value={expiring} icon={<WarningOutlined />} gradient={`linear-gradient(135deg, ${C.red} 0%, #fb923c 100%)`} color={C.red} loading={isLoading} />
+        <div style={{ cursor: 'pointer' }} onClick={() => navigate('/notebook-assets')}>
+          <StatCard label="Kontrak Berakhir ≤90h" value={expiring} icon={<WarningOutlined />} gradient={`linear-gradient(135deg, ${C.red} 0%, #fb923c 100%)`} color={C.red} loading={isLoading} />
+        </div>
       </div>
 
       {/* Charts Row: Status Donut + Device Types */}
